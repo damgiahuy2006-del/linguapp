@@ -1,28 +1,44 @@
 # LinguaApp
 
-LinguaApp is a learning platform concept for English learners across multiple levels and skills. This repository contains the initial Next.js MVP foundation.
+LinguaApp is an English-learning platform for learners across multiple levels and skills. This repository contains the Next.js MVP foundation.
 
 ## Tech stack
 
-- Next.js App Router
-- React
-- TypeScript
+- Next.js App Router, React, TypeScript
 - Tailwind CSS v4
+- Supabase (Postgres, Auth, Row Level Security)
 
-## Getting started
+## Run the web app
 
-Requirements: Node.js 20.9 or later and npm.
+Requirements: Node.js 20.9+ and npm.
 
 ```bash
 npm install
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) to view the app.
+Open http://localhost:3000.
 
-## Environment variables
+## Supabase local development
 
-Copy `.env.example` to `.env.local` when configuring Supabase. Never commit real secrets.
+Install the [Supabase CLI](https://supabase.com/docs/guides/cli), then run:
+
+```bash
+supabase start
+supabase db reset
+```
+
+The migration in `supabase/migrations/` creates profiles, courses, lessons, quizzes, questions, answer options, enrollments, lesson progress, and quiz attempts, plus initial RLS policies.
+
+To connect the Next.js app to a Supabase project, copy `.env.example` to `.env.local` and fill in the project URL and publishable/anon key. Do not commit real keys or service-role secrets.
+
+For a hosted project, create a project in the Supabase dashboard, then link and apply migrations:
+
+```bash
+supabase login
+supabase link --project-ref YOUR_PROJECT_REF
+supabase db push
+```
 
 ## MVP roadmap
 
@@ -35,4 +51,4 @@ Copy `.env.example` to `.env.local` when configuring Supabase. Never commit real
 
 ## Status
 
-Initial scaffold and landing page. Authentication, database integration, courses, lessons, and quizzes are not implemented yet.
+Initial app scaffold and Supabase schema migration are committed. Authentication UI and database integration remain to be implemented.
