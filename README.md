@@ -43,7 +43,7 @@ supabase db push
 ## MVP roadmap
 
 - [ ] Supabase setup and database schema
-- [ ] Sign up, sign in, and sign out
+- [x] Sign up, sign in, and sign out
 - [ ] Course catalog and lesson pages
 - [ ] Quizzes and results
 - [ ] Learner progress tracking
@@ -51,4 +51,4 @@ supabase db push
 
 ## Status
 
-Initial app scaffold and Supabase schema migration are committed. Authentication UI and database integration remain to be implemented.
+Initial app scaffold, Supabase schema migration, Supabase SSR clients, session refresh middleware, and sign-up/sign-in/sign-out pages are committed. Configure `.env.local` and test the auth flow against your Supabase project.
