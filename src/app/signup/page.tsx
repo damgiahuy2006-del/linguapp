@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { signUp } from "@/app/auth/actions";
+import { PasswordInput } from "@/components/password-input";
 
 export default async function SignupPage({
   searchParams,
@@ -22,9 +23,10 @@ export default async function SignupPage({
         <label className="block text-sm">Email
           <input name="email" type="email" autoComplete="email" required className="mt-1 w-full rounded-lg border p-3" />
         </label>
-        <label className="block text-sm">Mật khẩu (ít nhất 6 ký tự)
-          <input name="password" type="password" autoComplete="new-password" minLength={6} required className="mt-1 w-full rounded-lg border p-3" />
-        </label>
+        <div className="block text-sm">
+          <label htmlFor="password">Mật khẩu (ít nhất 6 ký tự)</label>
+          <PasswordInput id="password" name="password" autoComplete="new-password" minLength={6} required />
+        </div>
         <button className="w-full rounded-lg bg-blue-600 p-3 font-medium text-white">Đăng ký</button>
       </form>
       <p className="mt-6 text-sm">Đã có tài khoản? <Link className="text-blue-700 underline" href="/login">Đăng nhập</Link></p>

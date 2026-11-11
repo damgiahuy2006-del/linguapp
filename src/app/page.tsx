@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 const features = [
   { number: "01", title: "Learn by level", description: "Start at your current level and build your English skills step by step." },
   { number: "02", title: "Practice every day", description: "Short lessons and quizzes help you turn learning into a habit." },
@@ -8,10 +10,10 @@ export default function Home() {
   return (
     <main className="min-h-screen">
       <header className="mx-auto flex max-w-6xl items-center justify-between px-6 py-6">
-        <a href="/" className="text-xl font-bold tracking-tight text-indigo-700">LinguaApp<span className="text-slate-900">.</span></a>
+        <Link href="/" className="text-xl font-bold tracking-tight text-indigo-700">LinguaApp<span className="text-slate-900">.</span></Link>
         <nav className="flex items-center gap-3 text-sm">
-          <a href="#courses" className="hidden rounded-full px-4 py-2 text-slate-600 hover:text-indigo-700 sm:inline">Explore learning</a>
-          <a href="#start" className="rounded-full bg-indigo-600 px-5 py-2.5 font-semibold text-white transition hover:bg-indigo-700">Get started</a>
+          <Link href="/login" className="rounded-full px-4 py-2 text-slate-600 transition hover:text-indigo-700">Log in</Link>
+          <Link href="/signup" className="rounded-full bg-indigo-600 px-5 py-2.5 font-semibold text-white transition hover:bg-indigo-700">Sign up</Link>
         </nav>
       </header>
 
@@ -20,7 +22,7 @@ export default function Home() {
           <p className="mb-5 inline-flex rounded-full border border-indigo-100 bg-indigo-50 px-4 py-2 text-sm font-medium text-indigo-700">Your English journey starts here</p>
           <h1 className="max-w-2xl text-5xl font-bold leading-tight tracking-tight text-slate-950 sm:text-6xl">A little practice.<br /><span className="text-indigo-600">A lot of progress.</span></h1>
           <p className="mt-6 max-w-xl text-lg leading-8 text-slate-600">Build confidence in English with structured lessons, practical quizzes, and a learning path that moves at your pace.</p>
-          <div id="start" className="mt-8 flex flex-wrap gap-3">
+          <div className="mt-8 flex flex-wrap gap-3">
             <a href="#courses" className="rounded-full bg-indigo-600 px-6 py-3 font-semibold text-white shadow-sm transition hover:bg-indigo-700">Explore courses</a>
             <a href="#about" className="rounded-full border border-slate-200 bg-white px-6 py-3 font-semibold text-slate-700 transition hover:border-indigo-200 hover:text-indigo-700">How it works</a>
           </div>
@@ -61,7 +63,13 @@ export default function Home() {
           </div>
         </div>
       </section>
-      <footer className="mx-auto max-w-6xl px-6 py-8 text-sm text-slate-500">© 2026 LinguaApp. Built for your learning journey.</footer>
+      <footer className="mx-auto flex max-w-6xl items-center justify-between px-6 py-8 text-sm text-slate-500">
+        <span>© 2026 LinguaApp. Built for your learning journey.</span>
+        <nav className="flex gap-4">
+          <Link href="/login" className="hover:text-indigo-700">Log in</Link>
+          <Link href="/signup" className="hover:text-indigo-700">Sign up</Link>
+        </nav>
+      </footer>
     </main>
   );
 }
