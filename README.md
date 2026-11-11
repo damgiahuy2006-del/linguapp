@@ -39,11 +39,11 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=YOUR_LOCAL_ANON_KEY
 
 For a hosted Supabase project, fill in the project URL and publishable/anon key from the project settings. Do not commit real keys or service-role secrets.
 
-For a hosted project, create a project in the Supabase dashboard, then link and apply migrations:
+For the hosted project configured in `.env.local`, authenticate the CLI and link it before applying migrations. Enter the database password only at the CLI prompt; never put it in `.env.local` or commit it.
 
 ```bash
 npx supabase login
-npx supabase link --project-ref YOUR_PROJECT_REF
+npx supabase link --project-ref mbancldgfjnpgsffogsj
 npx supabase db push
 ```
 
