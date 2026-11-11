@@ -37,9 +37,9 @@ NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321
 NEXT_PUBLIC_SUPABASE_ANON_KEY=YOUR_LOCAL_ANON_KEY
 ```
 
-For a hosted Supabase project, fill in the project URL and publishable/anon key from the project settings. Do not commit real keys or service-role secrets.
+The hosted project URL is preconfigured in `.env.example`. Copy it to `.env.local` and add the project's publishable/anon key there. Never commit real keys or service-role secrets.
 
-For the hosted project configured in `.env.local`, authenticate the CLI and link it before applying migrations. Enter the database password only at the CLI prompt; never put it in `.env.local` or commit it.
+To link the hosted project in another environment or apply future migrations, authenticate the CLI and link it first. Enter any database password only at the CLI prompt; never put it in `.env.local` or commit it.
 
 ```bash
 npx supabase login
@@ -50,7 +50,7 @@ npx supabase db push
 ## MVP roadmap
 
 - [x] Local Supabase configuration and database schema
-- [ ] Connect and configure a hosted Supabase project
+- [x] Connect and configure a hosted Supabase project
 - [x] Sign up, sign in, and sign out
 - [ ] Course catalog and lesson pages
 - [ ] Quizzes and results
@@ -59,4 +59,4 @@ npx supabase db push
 
 ## Status
 
-The app includes the initial Supabase schema migration, SSR clients, session refresh middleware, and sign-up/sign-in/sign-out pages. Apply the migration locally or link a hosted project, then test the auth flow.
+The app includes the initial Supabase schema migration, SSR clients, session refresh middleware, and sign-up/sign-in/sign-out pages. The hosted database is linked and both migrations are applied. Configure `.env.local` and test the auth flow.
