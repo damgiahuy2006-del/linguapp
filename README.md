@@ -21,28 +21,36 @@ Open http://localhost:3000.
 
 ## Supabase local development
 
-Install the [Supabase CLI](https://supabase.com/docs/guides/cli), then run:
+The Supabase CLI is included as a development dependency. Start the local stack and apply the migrations with:
 
 ```bash
-supabase start
-supabase db reset
+npx supabase start
+npx supabase db reset
 ```
 
-The migration in `supabase/migrations/` creates profiles, courses, lessons, quizzes, questions, answer options, enrollments, lesson progress, and quiz attempts, plus initial RLS policies.
+The migrations in `supabase/migrations/` create profiles, courses, lessons, quizzes, questions, answer options, enrollments, lesson progress, and quiz attempts. The follow-up migration moves correct-option flags into a private answer-key table. Row Level Security protects user data and keeps answer keys inaccessible to browser clients.
 
-To connect the Next.js app to a Supabase project, copy `.env.example` to `.env.local` and fill in the project URL and publishable/anon key. Do not commit real keys or service-role secrets.
+Copy `.env.example` to `.env.local`. For local development, use the API URL and anon key printed by `supabase start`:
+
+```env
+NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321
+NEXT_PUBLIC_SUPABASE_ANON_KEY=YOUR_LOCAL_ANON_KEY
+```
+
+For a hosted Supabase project, fill in the project URL and publishable/anon key from the project settings. Do not commit real keys or service-role secrets.
 
 For a hosted project, create a project in the Supabase dashboard, then link and apply migrations:
 
 ```bash
-supabase login
-supabase link --project-ref YOUR_PROJECT_REF
-supabase db push
+npx supabase login
+npx supabase link --project-ref YOUR_PROJECT_REF
+npx supabase db push
 ```
 
 ## MVP roadmap
 
-- [ ] Supabase setup and database schema
+- [x] Local Supabase configuration and database schema
+- [ ] Connect and configure a hosted Supabase project
 - [x] Sign up, sign in, and sign out
 - [ ] Course catalog and lesson pages
 - [ ] Quizzes and results
@@ -51,4 +59,4 @@ supabase db push
 
 ## Status
 
-Initial app scaffold, Supabase schema migration, Supabase SSR clients, session refresh middleware, and sign-up/sign-in/sign-out pages are committed. Configure `.env.local` and test the auth flow against your Supabase project.
+The app includes the initial Supabase schema migration, SSR clients, session refresh middleware, and sign-up/sign-in/sign-out pages. Apply the migration locally or link a hosted project, then test the auth flow.
