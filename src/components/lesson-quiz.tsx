@@ -13,7 +13,7 @@ type Question = {
   position: number;
   answer_options: Option[];
 };
-type Feedback = { question_id: string; correct: boolean | null; explanation: string | null };
+type Feedback = { question_id: string; correct: boolean | null; correct_answer: string | null; explanation: string | null };
 type Result = {
   score: number;
   passed: boolean;
@@ -80,7 +80,7 @@ export default function LessonQuiz({ quizId, questions }: { quizId: string; ques
                   {result && (
                     <div className={`mt-3 rounded-xl p-3 text-sm ${feedback?.correct === true ? "bg-emerald-50 text-emerald-800" : feedback?.correct === false ? "bg-rose-50 text-rose-800" : "bg-amber-50 text-amber-900"}`}>
                       <p className="font-semibold">{feedback?.correct === true ? "Correct" : feedback?.correct === false ? "Not quite" : "Saved for review"}</p>
-                      <p className="mt-1">{feedback?.explanation ?? q.explanation}</p>
+                      <p className="mt-1">{feedback?.explanation ?? q.explanation}</p>{feedback?.correct === false && feedback.correct_answer && <p className="mt-2 font-semibold">Correct answer: {feedback.correct_answer}</p>}
                     </div>
                   )}
                 </div>
