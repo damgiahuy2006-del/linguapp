@@ -66,6 +66,7 @@ declare
   v_is_correct boolean;
   v_feedback jsonb := '[]'::jsonb;
   v_explanation text;
+  v_correct_answer text;
   v_answer_text text;
   v_option_id uuid;
 begin
@@ -105,12 +106,18 @@ begin
     from public.questions where id = v_question_id;
 
     v_is_correct := false;
+    v_correct_answer := null;
     if v_type = 'single_choice' then
       v_option_id := nullif(v_item->>'option_id','')::uuid;
       select exists (
         select 1 from public.question_answers a
         where a.question_id = v_question_id and a.option_id = v_option_id
       ) into v_is_correct;
+      select o.option_text into v_correct_answer
+      from public.question_answers a
+      join public.answer_options o on o.id = a.option_id
+      where a.question_id = v_question_id
+      limit 1;
       if v_is_correct then v_correct := v_correct + 1; end if;
     elsif v_type = 'fill_blank' then
       v_answer_text := lower(regexp_replace(trim(coalesce(v_item->>'answer_text','')), '\\s+', ' ', 'g'));
@@ -119,6 +126,8 @@ begin
         where a.question_id = v_question_id
           and lower(regexp_replace(trim(a.accepted_answer), '\\s+', ' ', 'g')) = v_answer_text
       ) into v_is_correct;
+      select string_agg(a.accepted_answer, ' / ') into v_correct_answer
+      from public.question_text_answers a where a.question_id = v_question_id;
       if v_is_correct then v_correct := v_correct + 1; end if;
     elsif v_type = 'short_answer' then
       v_answer_text := trim(coalesce(v_item->>'answer_text',''));
@@ -132,6 +141,7 @@ begin
     v_feedback := v_feedback || jsonb_build_array(jsonb_build_object(
       'question_id', v_question_id,
       'correct', case when v_type = 'short_answer' then null else v_is_correct end,
+      'correct_answer', v_correct_answer,
       'explanation', v_explanation
     ));
   end loop;
