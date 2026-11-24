@@ -5,6 +5,8 @@ alter table public.questions alter column question_type drop default;
 alter table public.questions alter column question_type type text using question_type::text;
 alter table public.questions alter column question_type set default 'single_choice';
 
+alter table public.questions add column if not exists category text not null default 'general';
+
 create table if not exists public.question_text_answers (
   question_id uuid not null references public.questions(id) on delete cascade,
   accepted_answer text not null,
@@ -218,14 +220,14 @@ begin
     for v_question in select value from jsonb_array_elements(v_lesson->'questions')
     loop
       v_position := v_position + 1;
-      insert into public.questions(quiz_id,prompt,question_type,explanation,position)
+      insert into public.questions(quiz_id,prompt,question_type,explanation,position,category)
       values (
         v_quiz_id, v_question->>'prompt',
         (case v_question->>'type'
           when 'fill_blank' then 'fill_blank'
           when 'short_answer' then 'short_answer'
           else 'single_choice' end)::public.question_type,
-        v_question->>'explanation', v_position
+        v_question->>'explanation', v_position, v_question->>'category'
       ) returning id into v_question_id;
 
       if v_question->>'type' = 'single_choice' then
