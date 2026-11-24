@@ -1,7 +1,9 @@
 -- LinguaApp A1 curriculum seed: 4 units, 12 lessons, 240 questions.
 -- Answer keys are stored in private tables and never returned to browser queries.
-alter type public.question_type add value if not exists 'fill_blank';
-alter type public.question_type add value if not exists 'short_answer';
+-- Use text for extensible question types; the original enum only covered two types.
+alter table public.questions alter column question_type drop default;
+alter table public.questions alter column question_type type text using question_type::text;
+alter table public.questions alter column question_type set default 'single_choice';
 
 create table if not exists public.question_text_answers (
   question_id uuid not null references public.questions(id) on delete cascade,
@@ -58,7 +60,7 @@ declare
   v_attempt_id uuid;
   v_item jsonb;
   v_question_id uuid;
-  v_type public.question_type;
+  v_type text;
   v_is_correct boolean;
   v_feedback jsonb := '[]'::jsonb;
   v_explanation text;
