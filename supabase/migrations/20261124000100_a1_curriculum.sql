@@ -120,11 +120,11 @@ begin
       limit 1;
       if v_is_correct then v_correct := v_correct + 1; end if;
     elsif v_type = 'fill_blank' then
-      v_answer_text := lower(regexp_replace(trim(coalesce(v_item->>'answer_text','')), '\\s+', ' ', 'g'));
+      v_answer_text := lower(regexp_replace(trim(coalesce(v_item->>'answer_text','')), '[[:space:]]+', ' ', 'g'));
       select exists (
         select 1 from public.question_text_answers a
         where a.question_id = v_question_id
-          and lower(regexp_replace(trim(a.accepted_answer), '\\s+', ' ', 'g')) = v_answer_text
+          and lower(regexp_replace(trim(a.accepted_answer), '[[:space:]]+', ' ', 'g')) = v_answer_text
       ) into v_is_correct;
       select string_agg(a.accepted_answer, ' / ') into v_correct_answer
       from public.question_text_answers a where a.question_id = v_question_id;
@@ -236,7 +236,7 @@ begin
         (case v_question->>'type'
           when 'fill_blank' then 'fill_blank'
           when 'short_answer' then 'short_answer'
-          else 'single_choice' end)::public.question_type,
+          else 'single_choice' end,
         v_question->>'explanation', v_position, v_question->>'category'
       ) returning id into v_question_id;
 
