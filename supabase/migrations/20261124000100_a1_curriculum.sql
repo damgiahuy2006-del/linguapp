@@ -233,7 +233,7 @@ begin
       insert into public.questions(quiz_id,prompt,question_type,explanation,position,category)
       values (
         v_quiz_id, v_question->>'prompt',
-        (case v_question->>'type'
+        case v_question->>'type'
           when 'fill_blank' then 'fill_blank'
           when 'short_answer' then 'short_answer'
           else 'single_choice' end,
