@@ -12,7 +12,7 @@ export default function Home() {
       <header className="mx-auto flex max-w-6xl items-center justify-between px-6 py-6">
         <Link href="/" className="text-xl font-bold tracking-tight text-indigo-700">LinguaApp<span className="text-slate-900">.</span></Link>
         <nav className="flex items-center gap-3 text-sm">
-          <Link href="/login" className="rounded-full px-4 py-2 text-slate-600 transition hover:text-indigo-700">Log in</Link>
+          <Link href="/courses/english-a1" className="rounded-full px-4 py-2 text-slate-600 transition hover:text-indigo-700">A1 Course</Link><Link href="/login" className="rounded-full px-4 py-2 text-slate-600 transition hover:text-indigo-700">Log in</Link>
           <Link href="/signup" className="rounded-full bg-indigo-600 px-5 py-2.5 font-semibold text-white transition hover:bg-indigo-700">Sign up</Link>
         </nav>
       </header>
@@ -23,7 +23,7 @@ export default function Home() {
           <h1 className="max-w-2xl text-5xl font-bold leading-tight tracking-tight text-slate-950 sm:text-6xl">A little practice.<br /><span className="text-indigo-600">A lot of progress.</span></h1>
           <p className="mt-6 max-w-xl text-lg leading-8 text-slate-600">Build confidence in English with structured lessons, practical quizzes, and a learning path that moves at your pace.</p>
           <div className="mt-8 flex flex-wrap gap-3">
-            <a href="#courses" className="rounded-full bg-indigo-600 px-6 py-3 font-semibold text-white shadow-sm transition hover:bg-indigo-700">Explore courses</a>
+            <Link href="/courses/english-a1" className="rounded-full bg-indigo-600 px-6 py-3 font-semibold text-white shadow-sm transition hover:bg-indigo-700">Explore A1 course</Link>
             <a href="#about" className="rounded-full border border-slate-200 bg-white px-6 py-3 font-semibold text-slate-700 transition hover:border-indigo-200 hover:text-indigo-700">How it works</a>
           </div>
           <div className="mt-10 flex items-center gap-6 text-sm text-slate-500">
@@ -54,7 +54,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section id="courses" className="border-y border-slate-100 bg-white py-16">
+      <section id="courses" className="border-y border-slate-100 bg-white py-16"><div className="mx-auto mb-12 max-w-6xl px-6"><Link href="/courses/english-a1" className="group block rounded-3xl border border-indigo-100 bg-indigo-50 p-7 transition hover:border-indigo-300 hover:shadow-lg sm:p-9"><div className="flex flex-wrap items-center justify-between gap-4"><div><span className="rounded-full bg-white px-3 py-1 text-xs font-bold uppercase tracking-wider text-indigo-700">CEFR A1 • Beginner</span><h2 className="mt-3 text-2xl font-bold text-slate-950">English for Beginners</h2><p className="mt-2 text-slate-600">12 lessons, bilingual explanations and 240 practice questions.</p></div><span className="rounded-full bg-indigo-600 px-5 py-3 text-sm font-semibold text-white">Start learning →</span></div></Link></div>
         <div className="mx-auto max-w-6xl px-6">
           <p className="text-sm font-semibold uppercase tracking-[0.2em] text-indigo-600">Designed for progress</p>
           <h2 className="mt-3 text-3xl font-bold tracking-tight text-slate-950">Make English part of your day.</h2>
