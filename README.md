@@ -52,11 +52,13 @@ npx supabase db push
 - [x] Local Supabase configuration and database schema
 - [x] Connect and configure a hosted Supabase project
 - [x] Sign up, sign in, and sign out
-- [ ] Course catalog and lesson pages
-- [ ] Quizzes and results
+- [x] Course catalog and dynamic course/lesson pages
+- [x] A1 curriculum seed (12 lessons, 240 questions)
+- [x] A2 curriculum seed (12 lessons, 240 questions)
+- [x] Quiz submission with objective grading and written-response review
 - [ ] Learner progress tracking
 - [ ] Responsive UI and deployment
 
 ## Status
 
-The app includes the initial Supabase schema migration, SSR clients, session refresh middleware, and sign-up/sign-in/sign-out pages. The hosted database is linked and both migrations are applied. Configure `.env.local` and test the auth flow.
+The app includes the initial Supabase schema, SSR clients, session refresh middleware, authentication pages, a shared course/lesson route, and quiz submission. Curriculum migrations seed A1 and A2 courses with 12 lessons and 20 questions per lesson. The A2 migration is `supabase/migrations/20261202000100_a2_curriculum.sql`.\n\nAfter reviewing the migration, apply it to the linked hosted project with `npx supabase db push`. This repository update does not run the website or apply database migrations automatically. Never commit real keys or service-role secrets.
