@@ -34,9 +34,9 @@ export default async function LessonPage({ params }: { params: Promise<{ courseS
     <main className="min-h-screen bg-slate-50">
       <header className="border-b border-slate-200 bg-white"><div className="mx-auto flex max-w-5xl items-center justify-between px-5 py-5"><Link href="/" className="text-xl font-bold text-indigo-700">LinguaApp.</Link><Link href="/dashboard" className="text-sm text-slate-600 hover:text-indigo-700">Dashboard</Link></div></header>
       <div className="mx-auto max-w-4xl px-5 py-9">
-        <Link href={`/courses/${courseSlug}`} className="text-sm font-medium text-indigo-700 hover:underline">← Back to A1 course</Link>
+        <Link href={`/courses/${courseSlug}`} className="text-sm font-medium text-indigo-700 hover:underline">{`← Back to ${(courseSlug.split("-").pop() ?? "course").toUpperCase()} course`}</Link>
         <div className="mt-5 rounded-3xl bg-white p-6 shadow-sm sm:p-8">
-          <p className="text-sm font-semibold uppercase tracking-wider text-indigo-700">{content.unit_title ?? "English for Beginners"} • Lesson {lesson.position}</p>
+          <p className="text-sm font-semibold uppercase tracking-wider text-indigo-700">{content.unit_title ?? "English course"} • Lesson {lesson.position}</p>
           <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-950">{lesson.title}</h1>
           <p className="mt-3 leading-7 text-slate-600">{lesson.summary}</p>
           {content.objectives?.length ? <div className="mt-6 rounded-2xl bg-indigo-50 p-5"><h2 className="font-bold text-indigo-950">Learning objectives – Mục tiêu</h2><ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-6 text-indigo-950">{content.objectives.map((item) => <li key={item}>{item}</li>)}</ul></div> : null}
