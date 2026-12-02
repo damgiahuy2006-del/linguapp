@@ -2,7 +2,13 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
-function getLevelLabel(level: string, slug: string) {\n  if (slug.includes("a2") || level === "elementary") return "A2 • Elementary";\n  if (slug.includes("a1") || level === "beginner") return "A1 • Beginner";\n  return `CEFR • ${level.replaceAll("_", " ")}`;\n}\n\ntype Lesson = {
+function getLevelLabel(level: string, slug: string) {
+  if (slug.includes("a2") || level === "elementary") return "A2 • Elementary";
+  if (slug.includes("a1") || level === "beginner") return "A1 • Beginner";
+  return `CEFR • ${level.replaceAll("_", " ")}`;
+}
+
+type Lesson = {
   id: string;
   title: string;
   slug: string;
