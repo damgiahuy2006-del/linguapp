@@ -1,4 +1,6 @@
 import Link from "next/link";
+import CourseCard from "@/components/course-card";
+import { getPublishedCourses } from "@/lib/courses";
 
 const features = [
   { number: "01", title: "Learn by level", description: "Start at your current level and build your English skills step by step." },
@@ -6,13 +8,15 @@ const features = [
   { number: "03", title: "Track your progress", description: "See what you have completed and keep moving toward your goals." },
 ];
 
-export default function Home() {
+export default async function Home() {
+  const courses = await getPublishedCourses();
+
   return (
     <main className="min-h-screen">
       <header className="mx-auto flex max-w-6xl items-center justify-between px-6 py-6">
         <Link href="/" className="text-xl font-bold tracking-tight text-indigo-700">LinguaApp<span className="text-slate-900">.</span></Link>
         <nav className="flex items-center gap-3 text-sm">
-          <Link href="/courses/english-a1" className="rounded-full px-4 py-2 text-slate-600 transition hover:text-indigo-700">A1 Course</Link><Link href="/login" className="rounded-full px-4 py-2 text-slate-600 transition hover:text-indigo-700">Log in</Link>
+          <Link href="#courses" className="rounded-full px-4 py-2 text-slate-600 transition hover:text-indigo-700">Courses</Link><Link href="/login" className="rounded-full px-4 py-2 text-slate-600 transition hover:text-indigo-700">Log in</Link>
           <Link href="/signup" className="rounded-full bg-indigo-600 px-5 py-2.5 font-semibold text-white transition hover:bg-indigo-700">Sign up</Link>
         </nav>
       </header>
@@ -23,7 +27,7 @@ export default function Home() {
           <h1 className="max-w-2xl text-5xl font-bold leading-tight tracking-tight text-slate-950 sm:text-6xl">A little practice.<br /><span className="text-indigo-600">A lot of progress.</span></h1>
           <p className="mt-6 max-w-xl text-lg leading-8 text-slate-600">Build confidence in English with structured lessons, practical quizzes, and a learning path that moves at your pace.</p>
           <div className="mt-8 flex flex-wrap gap-3">
-            <Link href="/courses/english-a1" className="rounded-full bg-indigo-600 px-6 py-3 font-semibold text-white shadow-sm transition hover:bg-indigo-700">Explore A1 course</Link>
+            <Link href="#courses" className="rounded-full bg-indigo-600 px-6 py-3 font-semibold text-white shadow-sm transition hover:bg-indigo-700">Explore courses</Link>
             <a href="#about" className="rounded-full border border-slate-200 bg-white px-6 py-3 font-semibold text-slate-700 transition hover:border-indigo-200 hover:text-indigo-700">How it works</a>
           </div>
           <div className="mt-10 flex items-center gap-6 text-sm text-slate-500">
@@ -54,9 +58,18 @@ export default function Home() {
         </div>
       </section>
 
-      <section id="courses" className="border-y border-slate-100 bg-white py-16"><div className="mx-auto mb-12 max-w-6xl px-6"><Link href="/courses/english-a1" className="group block rounded-3xl border border-indigo-100 bg-indigo-50 p-7 transition hover:border-indigo-300 hover:shadow-lg sm:p-9"><div className="flex flex-wrap items-center justify-between gap-4"><div><span className="rounded-full bg-white px-3 py-1 text-xs font-bold uppercase tracking-wider text-indigo-700">CEFR A1 • Beginner</span><h2 className="mt-3 text-2xl font-bold text-slate-950">English for Beginners</h2><p className="mt-2 text-slate-600">12 lessons, bilingual explanations and 240 practice questions.</p></div><span className="rounded-full bg-indigo-600 px-5 py-3 text-sm font-semibold text-white">Start learning →</span></div></Link></div>
+      <section id="courses" className="border-y border-slate-100 bg-white py-16">
         <div className="mx-auto max-w-6xl px-6">
-          <p className="text-sm font-semibold uppercase tracking-[0.2em] text-indigo-600">Designed for progress</p>
+          <p className="text-sm font-semibold uppercase tracking-[0.2em] text-indigo-600">Learn at your level</p>
+          <h2 className="mt-3 text-3xl font-bold tracking-tight text-slate-950">Explore our courses.</h2>
+          {courses.length > 0 ? (
+            <div className="mt-8 grid gap-5 md:grid-cols-2">
+              {courses.map((course) => <CourseCard key={course.id} course={course} />)}
+            </div>
+          ) : (
+            <p className="mt-8 rounded-2xl border border-slate-200 bg-slate-50 p-6 text-slate-600">No published courses yet. Check back soon.</p>
+          )}
+          <p className="mt-16 text-sm font-semibold uppercase tracking-[0.2em] text-indigo-600">Designed for progress</p>
           <h2 className="mt-3 text-3xl font-bold tracking-tight text-slate-950">Make English part of your day.</h2>
           <div id="about" className="mt-8 grid gap-5 md:grid-cols-3">
             {features.map((feature) => <article key={feature.number} className="rounded-2xl border border-slate-100 p-6 transition hover:-translate-y-1 hover:shadow-lg"><span className="text-sm font-bold text-indigo-600">{feature.number}</span><h3 className="mt-4 text-xl font-bold text-slate-900">{feature.title}</h3><p className="mt-2 leading-7 text-slate-600">{feature.description}</p></article>)}
