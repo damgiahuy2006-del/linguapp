@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
-type Lesson = {
+function getLevelLabel(level: string, slug: string) {\n  if (slug.includes("a2") || level === "elementary") return "A2 • Elementary";\n  if (slug.includes("a1") || level === "beginner") return "A1 • Beginner";\n  return `CEFR • ${level.replaceAll("_", " ")}`;\n}\n\ntype Lesson = {
   id: string;
   title: string;
   slug: string;
@@ -47,7 +47,7 @@ export default async function CoursePage({ params }: { params: Promise<{ courseS
       <div className="mx-auto max-w-5xl px-5 py-10">
         <Link href="/" className="text-sm text-indigo-700 hover:underline">← Home</Link>
         <section className="mt-5 rounded-3xl bg-indigo-700 p-7 text-white sm:p-10">
-          <p className="text-sm font-semibold uppercase tracking-[0.2em] text-indigo-200">CEFR • Beginner</p>
+          <p className="text-sm font-semibold uppercase tracking-[0.2em] text-indigo-200">{getLevelLabel(course.level, courseSlug)}</p>
           <h1 className="mt-3 text-3xl font-bold sm:text-4xl">{course.title}</h1>
           <p className="mt-3 max-w-2xl leading-7 text-indigo-100">{course.description}</p>
           <div className="mt-6 flex flex-wrap gap-3 text-sm">
@@ -57,7 +57,7 @@ export default async function CoursePage({ params }: { params: Promise<{ courseS
           </div>
         </section>
         <div className="mt-9 flex items-end justify-between gap-4">
-          <div><p className="text-sm font-semibold uppercase tracking-wider text-indigo-700">Learning path</p><h2 className="mt-1 text-2xl font-bold text-slate-900">Your A1 lessons</h2></div>
+          <div><p className="text-sm font-semibold uppercase tracking-wider text-indigo-700">Learning path</p><h2 className="mt-1 text-2xl font-bold text-slate-900">{`Your ${courseSlug.toUpperCase().replace("ENGLISH-", "")} lessons`}</h2></div>
           <span className="text-sm text-slate-500">{lessons?.length ?? 0} lessons</span>
         </div>
         <div className="mt-6 space-y-7">
