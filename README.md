@@ -61,4 +61,20 @@ npx supabase db push
 
 ## Status
 
-The app includes the initial Supabase schema, SSR clients, session refresh middleware, authentication pages, a shared course/lesson route, and quiz submission. Curriculum migrations seed A1 and A2 courses with 12 lessons and 20 questions per lesson. The A2 migration is `supabase/migrations/20261202000100_a2_curriculum.sql`.\n\nAfter reviewing the migration, apply it to the linked hosted project with `npx supabase db push`. This repository update does not run the website or apply database migrations automatically. Never commit real keys or service-role secrets.
+The app includes the initial Supabase schema, SSR clients, session refresh middleware, authentication pages, a shared course/lesson route, and quiz submission. Curriculum migrations seed A1 and A2 with 12 lessons and 20 questions per lesson.
+
+After reviewing a migration, apply it to the linked hosted project with `npx supabase db push`. This repository update does not run the website or apply database migrations automatically. Never commit real keys or service-role secrets.
+
+## Adding a course
+
+The homepage and learner dashboard list every published course from Supabase. Course and lesson pages use database content and the course slug, so a new course does not need a new route or hard-coded frontend link.
+
+Add course content in a new timestamped SQL migration under `supabase/migrations/`. Use the A2 curriculum migration as a reference:
+
+1. Choose the appropriate CEFR-aligned level and write the learner-facing description in Vietnamese, focusing on what learners will practice rather than naming the framework. Insert the course with a unique slug and a valid `course_level` (`beginner`/A1, `elementary`/A2, `intermediate`/B1, `upper_intermediate`/B2, or `advanced`/C1).
+2. Add its lessons with unique per-course slugs, ordered positions, and `content` fields such as `unit_title`, `objectives`, `vocabulary`, `grammar`, `dialogue`, and `reading`.
+3. Add a quiz and questions for each lesson. Store multiple-choice options in `answer_options`; keep correct answers in the private answer-key tables, not in client-readable content.
+4. Publish the course and its lessons only after the content is complete.
+5. Test with `npx supabase db reset`, then apply the reviewed migration to the linked project with `npx supabase db push`.
+
+The app displays quiz totals based on each quiz's actual questions.

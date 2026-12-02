@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import LessonQuiz from "@/components/lesson-quiz";
+import LessonQuiz, { type QuizQuestion } from "@/components/lesson-quiz";
 
 type Content = {
   unit_title?: string;
@@ -15,26 +15,49 @@ type Content = {
 export default async function LessonPage({ params }: { params: Promise<{ courseSlug: string; lessonSlug: string }> }) {
   const { courseSlug, lessonSlug } = await params;
   const supabase = await createClient();
-  const { data: lesson } = await supabase
+  const { data: lesson, error: lessonError } = await supabase
     .from("lessons")
     .select("id,title,slug,summary,position,content,courses!inner(title,slug)")
     .eq("slug", lessonSlug)
     .eq("courses.slug", courseSlug)
     .eq("published", true)
-    .single();
+    .maybeSingle();
+
+  if (lessonError) {
+    throw new Error(`Failed to load lesson "${lessonSlug}": ${lessonError.message}`);
+  }
 
   if (!lesson) notFound();
-  const { data: quiz } = await supabase.from("quizzes").select("id,title,instructions").eq("lesson_id", lesson.id).limit(1).single();
-  const { data: questions } = quiz
-    ? await supabase.from("questions").select("id,prompt,question_type,category,explanation,position,answer_options(id,option_text,position)").eq("quiz_id", quiz.id).order("position")
-    : { data: [] };
+  const { data: quiz, error: quizError } = await supabase
+    .from("quizzes")
+    .select("id,title,instructions")
+    .eq("lesson_id", lesson.id)
+    .limit(1)
+    .maybeSingle();
+  if (quizError) {
+    throw new Error(`Failed to load quiz for "${lesson.title}": ${quizError.message}`);
+  }
+  let questions: QuizQuestion[] = [];
+  if (quiz) {
+    const { data, error } = await supabase
+      .from("questions")
+      .select("id,prompt,question_type,category,explanation,position,answer_options(id,option_text,position)")
+      .eq("quiz_id", quiz.id)
+      .order("position");
+
+    if (error) {
+      throw new Error(`Failed to load questions for "${quiz.title}": ${error.message}`);
+    }
+
+    questions = (data ?? []) as QuizQuestion[];
+  }
   const content = (lesson.content ?? {}) as Content;
 
   return (
     <main className="min-h-screen bg-slate-50">
       <header className="border-b border-slate-200 bg-white"><div className="mx-auto flex max-w-5xl items-center justify-between px-5 py-5"><Link href="/" className="text-xl font-bold text-indigo-700">LinguaApp.</Link><Link href="/dashboard" className="text-sm text-slate-600 hover:text-indigo-700">Dashboard</Link></div></header>
       <div className="mx-auto max-w-4xl px-5 py-9">
-        <Link href={`/courses/${courseSlug}`} className="text-sm font-medium text-indigo-700 hover:underline">{`← Back to ${(courseSlug.split("-").pop() ?? "course").toUpperCase()} course`}</Link>
+        <Link href={`/courses/${courseSlug}`} className="text-sm font-medium text-indigo-700 hover:underline">← Back to course</Link>
         <div className="mt-5 rounded-3xl bg-white p-6 shadow-sm sm:p-8">
           <p className="text-sm font-semibold uppercase tracking-wider text-indigo-700">{content.unit_title ?? "English course"} • Lesson {lesson.position}</p>
           <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-950">{lesson.title}</h1>
@@ -50,7 +73,7 @@ export default async function LessonPage({ params }: { params: Promise<{ courseS
 
         {content.reading ? <section className="mt-7 rounded-3xl border border-slate-200 bg-white p-6 sm:p-8"><p className="text-sm font-semibold uppercase tracking-wider text-indigo-700">Reading passage</p><h2 className="mt-1 text-2xl font-bold text-slate-900">Read and understand</h2><p className="mt-4 rounded-2xl bg-slate-50 p-5 leading-8 text-slate-700">{content.reading}</p></section> : null}
 
-        {quiz && questions?.length ? <LessonQuiz quizId={quiz.id} questions={questions as never[]} /> : <p className="mt-8 rounded-xl bg-amber-50 p-4 text-sm text-amber-800">Practice quiz is not available yet. Please check that the A1 curriculum migration has been applied.</p>}
+        {quiz && questions.length ? <LessonQuiz quizId={quiz.id} questions={questions} /> : <p className="mt-8 rounded-xl bg-amber-50 p-4 text-sm text-amber-800">Practice quiz is not available for this lesson yet.</p>}
         <div className="mt-7 flex justify-between gap-4"><Link href={`/courses/${courseSlug}`} className="rounded-full border border-slate-300 bg-white px-5 py-3 text-sm font-semibold text-slate-700 hover:border-indigo-300">All lessons</Link><a href="#practice" className="rounded-full bg-indigo-600 px-5 py-3 text-sm font-semibold text-white hover:bg-indigo-700">Go to practice →</a></div>
       </div>
     </main>

@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { submitLessonQuiz } from "@/app/courses/[courseSlug]/lessons/[lessonSlug]/actions";
 
 type Option = { id: string; option_text: string; position: number };
-type Question = {
+export type QuizQuestion = {
   id: string;
   prompt: string;
   question_type: string;
@@ -23,13 +23,15 @@ type Result = {
   feedback: Feedback[];
 };
 
-export default function LessonQuiz({ quizId, questions }: { quizId: string; questions: Question[] }) {
+export default function LessonQuiz({ quizId, questions }: { quizId: string; questions: QuizQuestion[] }) {
   const [answers, setAnswers] = useState<Record<string, { option_id?: string; answer_text?: string }>>({});
   const [result, setResult] = useState<Result | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [showAll, setShowAll] = useState(false);
   const ordered = useMemo(() => [...questions].sort((a,b) => a.position-b.position), [questions]);
+  const manualReviewCount = ordered.filter((question) => question.question_type === "short_answer").length;
+  const autoGradedCount = ordered.length - manualReviewCount;
   const answeredCount = ordered.filter((q) => {
     const a = answers[q.id];
     return Boolean(a?.option_id || a?.answer_text?.trim());
@@ -47,7 +49,7 @@ export default function LessonQuiz({ quizId, questions }: { quizId: string; ques
   return (
     <section id="practice" className="mt-10 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8">
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <div><p className="text-sm font-semibold uppercase tracking-wider text-indigo-700">Practice quiz</p><h2 className="mt-1 text-2xl font-bold text-slate-900">Check your understanding</h2><p className="mt-2 text-sm text-slate-500">20 questions • 18 auto-graded • 2 written responses</p></div>
+        <div><p className="text-sm font-semibold uppercase tracking-wider text-indigo-700">Practice quiz</p><h2 className="mt-1 text-2xl font-bold text-slate-900">Check your understanding</h2><p className="mt-2 text-sm text-slate-500">{ordered.length} questions • {autoGradedCount} auto-graded • {manualReviewCount} for review</p></div>
         <span className="rounded-full bg-indigo-50 px-3 py-1.5 text-sm font-semibold text-indigo-700">{answeredCount}/{ordered.length} answered</span>
       </div>
       <div className="mt-5 h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-indigo-600 transition-all" style={{ width: `${ordered.length ? answeredCount / ordered.length * 100 : 0}%` }} /></div>
