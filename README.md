@@ -55,13 +55,16 @@ npx supabase db push
 - [x] Course catalog and dynamic course/lesson pages
 - [x] A1 curriculum seed (12 lessons, 240 questions)
 - [x] A2 curriculum seed (12 lessons, 240 questions)
+- [x] B1 curriculum seed (12 lessons, 240 questions)
 - [x] Quiz submission with objective grading and written-response review
 - [ ] Learner progress tracking
 - [ ] Responsive UI and deployment
 
 ## Status
 
-The app includes the initial Supabase schema, SSR clients, session refresh middleware, authentication pages, a shared course/lesson route, and quiz submission. Curriculum migrations seed A1 and A2 with 12 lessons and 20 questions per lesson.
+The app includes the initial Supabase schema, SSR clients, session refresh middleware, authentication pages, a shared course/lesson route, and quiz submission. Curriculum migrations seed A1, A2 and B1 with 12 lessons and 20 questions per lesson.
+
+The B1 migration is `supabase/migrations/20261208000100_b1_curriculum.sql`. It creates the `english-b1` course at CEFR level `intermediate`, with four thematic units, 12 lessons, bilingual vocabulary/grammar/dialogues, reading passages, answer explanations, and 240 practice tasks. Each lesson has 8 vocabulary MCQs, 4 grammar MCQs, 4 fill-in questions, 2 reading MCQs, 1 speaking task and 1 writing task. Speaking and writing responses are saved for manual review.
 
 After reviewing a migration, apply it to the linked hosted project with `npx supabase db push`. This repository update does not run the website or apply database migrations automatically. Never commit real keys or service-role secrets.
 
