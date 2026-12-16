@@ -6,6 +6,7 @@ export async function getPublishedCourses() {
     .from("courses")
     .select("id,title,slug,description,level")
     .eq("published", true)
+    .order("level")
     .order("title");
 
   if (error) {

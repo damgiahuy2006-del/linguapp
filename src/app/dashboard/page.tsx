@@ -11,6 +11,55 @@ export default async function DashboardPage() {
   if (!user) redirect("/login");
 
   const courses = await getPublishedCourses();
+  const lessonsByCourse = new Map<string, string[]>();
+  const completedLessonIds = new Set<string>();
+
+  if (courses.length) {
+    const { data: lessons, error: lessonsError } = await supabase
+      .from("lessons")
+      .select("id,course_id")
+      .in("course_id", courses.map((course) => course.id))
+      .eq("published", true);
+
+    if (lessonsError) {
+      throw new Error(`Failed to load course lessons for progress: ${lessonsError.message}`);
+    }
+
+    for (const lesson of lessons ?? []) {
+      const courseLessons = lessonsByCourse.get(lesson.course_id) ?? [];
+      courseLessons.push(lesson.id);
+      lessonsByCourse.set(lesson.course_id, courseLessons);
+    }
+
+    const lessonIds = (lessons ?? []).map((lesson) => lesson.id);
+    if (lessonIds.length) {
+      const { data: progress, error: progressError } = await supabase
+        .from("lesson_progress")
+        .select("lesson_id")
+        .eq("user_id", user.id)
+        .eq("completed", true)
+        .in("lesson_id", lessonIds);
+
+      if (progressError) {
+        throw new Error(`Failed to load learner progress: ${progressError.message}`);
+      }
+
+      for (const item of progress ?? []) {
+        completedLessonIds.add(item.lesson_id);
+      }
+    }
+  }
+
+  const coursesWithProgress = courses.map((course) => {
+    const lessonIds = lessonsByCourse.get(course.id) ?? [];
+    return {
+      ...course,
+      progress: {
+        completedLessons: lessonIds.filter((lessonId) => completedLessonIds.has(lessonId)).length,
+        totalLessons: lessonIds.length,
+      },
+    };
+  });
   const displayName = user.user_metadata?.display_name || user.email;
 
   return (
@@ -20,9 +69,9 @@ export default async function DashboardPage() {
       <p className="mt-1 text-sm text-gray-500">Tài khoản: {user.email}</p>
       <section className="mt-8">
         <h2 className="text-xl font-bold text-slate-900">Choose a course</h2>
-        {courses.length > 0 ? (
+        {coursesWithProgress.length > 0 ? (
           <div className="mt-4 grid gap-5">
-            {courses.map((course) => <CourseCard key={course.id} course={course} />)}
+            {coursesWithProgress.map((course) => <CourseCard key={course.id} course={course} progress={course.progress} />)}
           </div>
         ) : (
           <p className="mt-4 rounded-xl bg-slate-50 p-4 text-sm text-slate-600">No published courses are available yet.</p>

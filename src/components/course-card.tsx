@@ -8,9 +8,17 @@ type CourseCardProps = {
     description: string | null;
     level: string;
   };
+  progress?: {
+    completedLessons: number;
+    totalLessons: number;
+  };
 };
 
-export default function CourseCard({ course }: CourseCardProps) {
+export default function CourseCard({ course, progress }: CourseCardProps) {
+  const progressPercent = progress && progress.totalLessons > 0
+    ? Math.round((progress.completedLessons / progress.totalLessons) * 100)
+    : 0;
+
   return (
     <Link
       href={`/courses/${course.slug}`}
@@ -24,10 +32,37 @@ export default function CourseCard({ course }: CourseCardProps) {
           <h2 className="mt-3 text-2xl font-bold text-slate-950">{course.title}</h2>
           {course.description && <p className="mt-2 text-slate-600">{course.description}</p>}
         </div>
-        <span className="rounded-full bg-indigo-600 px-5 py-3 text-sm font-semibold text-white">
-          Explore course →
-        </span>
+        <div className="flex items-center gap-3">
+          {progress && (
+            <span className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-indigo-700">
+              {progress.completedLessons > 0 ? "In progress" : "Not started"}
+            </span>
+          )}
+          <span className="rounded-full bg-indigo-600 px-5 py-3 text-sm font-semibold text-white">
+            {progress?.completedLessons ? "Continue course →" : "Explore course →"}
+          </span>
+        </div>
       </div>
+      {progress && (
+        <div className="mt-6">
+          <div className="flex items-center justify-between text-sm">
+            <span className="font-medium text-slate-700">Course progress</span>
+            <span className="font-semibold text-indigo-700">
+              {progress.completedLessons}/{progress.totalLessons} lessons · {progressPercent}%
+            </span>
+          </div>
+          <div
+            role="progressbar"
+            aria-label={`${course.title} progress`}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={progressPercent}
+            className="mt-2 h-2 overflow-hidden rounded-full bg-white"
+          >
+            <div className="h-full rounded-full bg-indigo-600 transition-all" style={{ width: `${progressPercent}%` }} />
+          </div>
+        </div>
+      )}
     </Link>
   );
 }

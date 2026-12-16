@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import LessonQuiz, { type QuizQuestion } from "@/components/lesson-quiz";
+import SpeakingPractice from "@/components/speaking-practice";
 
 type Content = {
   unit_title?: string;
@@ -10,6 +11,8 @@ type Content = {
   grammar?: { title: string; explanation: string; examples: string[] }[];
   dialogue?: { speaker: string; text: string; translation: string }[];
   reading?: string;
+  speaking_prompt?: string;
+  writing_prompt?: string;
 };
 
 export default async function LessonPage({ params }: { params: Promise<{ courseSlug: string; lessonSlug: string }> }) {
@@ -72,6 +75,8 @@ export default async function LessonPage({ params }: { params: Promise<{ courseS
         {content.dialogue?.length ? <section className="mt-7 rounded-3xl border border-slate-200 bg-white p-6 sm:p-8"><p className="text-sm font-semibold uppercase tracking-wider text-indigo-700">Part 3</p><h2 className="mt-1 text-2xl font-bold text-slate-900">Dialogue – Hội thoại</h2><div className="mt-5 space-y-3">{content.dialogue.map((line, index) => <div key={index} className={`max-w-[90%] rounded-2xl p-4 ${index % 2 === 0 ? "bg-indigo-50" : "ml-auto bg-slate-100"}`}><p className="text-xs font-bold uppercase tracking-wider text-indigo-700">{line.speaker}</p><p className="mt-1 font-medium text-slate-900">{line.text}</p><p className="mt-1 text-sm text-slate-600">{line.translation}</p></div>)}</div></section> : null}
 
         {content.reading ? <section className="mt-7 rounded-3xl border border-slate-200 bg-white p-6 sm:p-8"><p className="text-sm font-semibold uppercase tracking-wider text-indigo-700">Reading passage</p><h2 className="mt-1 text-2xl font-bold text-slate-900">Read and understand</h2><p className="mt-4 rounded-2xl bg-slate-50 p-5 leading-8 text-slate-700">{content.reading}</p></section> : null}
+
+        {content.speaking_prompt ? <SpeakingPractice prompt={content.speaking_prompt} referenceLines={content.dialogue ?? []} /> : null}
 
         {quiz && questions.length ? <LessonQuiz quizId={quiz.id} questions={questions} /> : <p className="mt-8 rounded-xl bg-amber-50 p-4 text-sm text-amber-800">Practice quiz is not available for this lesson yet.</p>}
         <div className="mt-7 flex justify-between gap-4"><Link href={`/courses/${courseSlug}`} className="rounded-full border border-slate-300 bg-white px-5 py-3 text-sm font-semibold text-slate-700 hover:border-indigo-300">All lessons</Link><a href="#practice" className="rounded-full bg-indigo-600 px-5 py-3 text-sm font-semibold text-white hover:bg-indigo-700">Go to practice →</a></div>

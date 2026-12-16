@@ -41,19 +41,19 @@ export default async function Home() {
           <div className="absolute -inset-4 rounded-[2rem] bg-indigo-100/70 blur-2xl" />
           <div className="relative rounded-[2rem] border border-indigo-100 bg-white p-6 shadow-xl shadow-indigo-100/50 sm:p-8">
             <div className="flex items-center justify-between">
-              <div><p className="text-sm text-slate-500">Your learning space</p><h2 className="mt-1 text-xl font-bold text-slate-900">Weekly progress</h2></div>
-              <span className="rounded-full bg-emerald-50 px-3 py-1 text-sm font-semibold text-emerald-700">On track</span>
+              <div><p className="text-sm text-slate-500">Your learning space</p><h2 className="mt-1 text-xl font-bold text-slate-900">Your learning path</h2></div>
+              <span className="rounded-full bg-indigo-50 px-3 py-1 text-sm font-semibold text-indigo-700">A1 → B2</span>
             </div>
             <div className="mt-8 rounded-2xl bg-slate-50 p-5">
-              <div className="flex items-end justify-between"><span className="text-sm font-medium text-slate-600">Lessons completed</span><span className="text-3xl font-bold text-slate-900">04<span className="text-lg text-slate-400">/08</span></span></div>
-              <div className="mt-4 h-3 overflow-hidden rounded-full bg-slate-200"><div className="h-full w-1/2 rounded-full bg-indigo-600" /></div>
-              <p className="mt-3 text-sm text-slate-500">You’re halfway through this week’s goal.</p>
+              <p className="text-sm font-semibold text-slate-900">Progress that reflects your learning</p>
+              <p className="mt-2 text-sm leading-6 text-slate-600">Sign in and submit lesson quizzes to track completed lessons for each course on your dashboard.</p>
+              <Link href="/signup" className="mt-4 inline-flex rounded-full bg-indigo-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-700">Create your account →</Link>
             </div>
             <div className="mt-5 grid grid-cols-2 gap-4">
-              <div className="rounded-2xl border border-slate-100 p-4"><p className="text-sm text-slate-500">Study streak</p><p className="mt-2 text-2xl font-bold text-slate-900">5 days <span className="text-lg">🔥</span></p></div>
-              <div className="rounded-2xl border border-slate-100 p-4"><p className="text-sm text-slate-500">Quiz average</p><p className="mt-2 text-2xl font-bold text-slate-900">86%</p></div>
+              <div className="rounded-2xl border border-slate-100 p-4"><p className="text-sm text-slate-500">Course order</p><p className="mt-2 text-lg font-bold text-slate-900">A1 · A2 · B1 · B2</p></div>
+              <div className="rounded-2xl border border-slate-100 p-4"><p className="text-sm text-slate-500">Progress updates</p><p className="mt-2 text-lg font-bold text-slate-900">After each quiz</p></div>
             </div>
-            <div className="mt-5 flex items-center gap-3 rounded-2xl bg-indigo-600 p-4 text-white"><span className="grid size-10 place-items-center rounded-xl bg-white/15 text-xl">✦</span><div><p className="font-semibold">Ready for your next lesson?</p><p className="text-sm text-indigo-100">Keep your momentum going.</p></div></div>
+            <div className="mt-5 flex items-center gap-3 rounded-2xl bg-indigo-600 p-4 text-white"><span className="grid size-10 place-items-center rounded-xl bg-white/15 text-xl">✦</span><div><p className="font-semibold">Ready for your next lesson?</p><p className="text-sm text-indigo-100">Choose a course and start learning at your pace.</p></div></div>
           </div>
         </div>
       </section>

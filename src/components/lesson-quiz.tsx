@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { submitLessonQuiz } from "@/app/courses/[courseSlug]/lessons/[lessonSlug]/actions";
+import SpeechRecognitionControl from "@/components/speech-recognition-control";
 
 type Option = { id: string; option_text: string; position: number };
 export type QuizQuestion = {
@@ -63,10 +64,17 @@ export default function LessonQuiz({ quizId, questions }: { quizId: string; ques
               <div className="flex items-start gap-3">
                 <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-slate-100 text-sm font-bold text-slate-600">{q.position}</span>
                 <div className="min-w-0 flex-1">
-                  <div className="mb-2 flex flex-wrap gap-2"><span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium capitalize text-slate-600">{q.category.replace("_"," ")}</span>{isOpen && <span className="rounded-full bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-700">Written response</span>}</div>
+                  <div className="mb-2 flex flex-wrap gap-2"><span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium capitalize text-slate-600">{q.category.replace("_"," ")}</span>{isOpen && <span className="rounded-full bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-700">{q.category === "speaking" ? "Speaking response" : "Written response"}</span>}</div>
                   <h3 className="font-semibold leading-7 text-slate-900">{q.prompt}</h3>
                   {isOpen ? (
-                    <textarea disabled={Boolean(result)} value={answers[q.id]?.answer_text ?? ""} onChange={(e) => setAnswers((prev) => ({ ...prev, [q.id]: { answer_text: e.target.value } }))} rows={4} placeholder="Write your answer here..." className="mt-3 w-full rounded-xl border border-slate-200 p-3 text-sm outline-none transition focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 disabled:bg-slate-50" />
+                    <>
+                      <textarea disabled={Boolean(result)} value={answers[q.id]?.answer_text ?? ""} onChange={(e) => setAnswers((prev) => ({ ...prev, [q.id]: { answer_text: e.target.value } }))} rows={4} placeholder={q.category === "speaking" ? "Speak or write your answer here..." : "Write your answer here..."} className="mt-3 w-full rounded-xl border border-slate-200 p-3 text-sm outline-none transition focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 disabled:bg-slate-50" />
+                      {q.category === "speaking" && !result && (
+                        <SpeechRecognitionControl
+                          onTranscript={(transcript) => setAnswers((prev) => ({ ...prev, [q.id]: { answer_text: transcript } }))}
+                        />
+                      )}
+                    </>
                   ) : isFill ? (
                     <input disabled={Boolean(result)} value={answers[q.id]?.answer_text ?? ""} onChange={(e) => setAnswers((prev) => ({ ...prev, [q.id]: { answer_text: e.target.value } }))} placeholder="Type your answer..." className="mt-3 w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 disabled:bg-slate-50" />
                   ) : (

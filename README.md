@@ -55,16 +55,17 @@ npx supabase db push
 - [x] Course catalog and dynamic course/lesson pages
 - [x] A1 curriculum seed (12 lessons, 240 questions)
 - [x] A2 curriculum seed (12 lessons, 240 questions)
-- [x] B1 curriculum seed (12 lessons, 240 questions)
+- [x] B1 curriculum seed (12 lessons, 120 questions)
+- [x] B2 curriculum seed (15 lessons, 150 questions)
 - [x] Quiz submission with objective grading and written-response review
-- [ ] Learner progress tracking
+- [x] Learner progress tracking
 - [ ] Responsive UI and deployment
 
 ## Status
 
-The app includes the initial Supabase schema, SSR clients, session refresh middleware, authentication pages, a shared course/lesson route, and quiz submission. Curriculum migrations seed A1, A2 and B1 with 12 lessons and 20 questions per lesson.
+The app includes the initial Supabase schema, SSR clients, session refresh middleware, authentication pages, a shared course/lesson route, quiz submission, and per-course lesson progress on the learner dashboard. Submitting a lesson quiz marks that lesson complete for the signed-in user. Speaking practice uses the browser's speech-recognition API for open-ended transcription and approximate read-aloud transcript matching; it does not provide phonetic pronunciation scoring. Curriculum migrations seed A1 and A2 with 12 lessons and 20 questions per lesson, B1 with 12 lessons and 10 questions per lesson, and B2 with 15 lessons and 10 questions per lesson.
 
-The B1 migration is `supabase/migrations/20261208000100_b1_curriculum.sql`. It creates the `english-b1` course at CEFR level `intermediate`, with four thematic units, 12 lessons, bilingual vocabulary/grammar/dialogues, reading passages, answer explanations, and 240 practice tasks. Each lesson has 8 vocabulary MCQs, 4 grammar MCQs, 4 fill-in questions, 2 reading MCQs, 1 speaking task and 1 writing task. Speaking and writing responses are saved for manual review.
+The original B1 migration seeds 240 practice tasks; the later B1 migration updates the course to a 120-question curriculum.
 
 After reviewing a migration, apply it to the linked hosted project with `npx supabase db push`. This repository update does not run the website or apply database migrations automatically. Never commit real keys or service-role secrets.
 
@@ -72,7 +73,7 @@ After reviewing a migration, apply it to the linked hosted project with `npx sup
 
 The homepage and learner dashboard list every published course from Supabase. Course and lesson pages use database content and the course slug, so a new course does not need a new route or hard-coded frontend link.
 
-Add course content in a new timestamped SQL migration under `supabase/migrations/`. Use the A2 curriculum migration as a reference:
+Add course content in a new timestamped SQL migration under `supabase/migrations/`. Use the A2, B1 or B2 curriculum migration as a reference:
 
 1. Choose the appropriate CEFR-aligned level and write the learner-facing description in Vietnamese, focusing on what learners will practice rather than naming the framework. Insert the course with a unique slug and a valid `course_level` (`beginner`/A1, `elementary`/A2, `intermediate`/B1, `upper_intermediate`/B2, or `advanced`/C1).
 2. Add its lessons with unique per-course slugs, ordered positions, and `content` fields such as `unit_title`, `objectives`, `vocabulary`, `grammar`, `dialogue`, and `reading`.
