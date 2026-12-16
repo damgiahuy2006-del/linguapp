@@ -65,8 +65,6 @@ npx supabase db push
 
 The app includes the initial Supabase schema, SSR clients, session refresh middleware, authentication pages, a shared course/lesson route, quiz submission, and per-course lesson progress on the learner dashboard. Submitting a lesson quiz marks that lesson complete for the signed-in user. Speaking practice uses the browser's speech-recognition API for open-ended transcription and approximate read-aloud transcript matching; it does not provide phonetic pronunciation scoring. Curriculum migrations seed A1 and A2 with 12 lessons and 20 questions per lesson, B1 with 12 lessons and 10 questions per lesson, and B2 with 15 lessons and 10 questions per lesson.
 
-The original B1 migration seeds 240 practice tasks; the later B1 migration updates the course to a 120-question curriculum.
-
 After reviewing a migration, apply it to the linked hosted project with `npx supabase db push`. This repository update does not run the website or apply database migrations automatically. Never commit real keys or service-role secrets.
 
 ## Adding a course
