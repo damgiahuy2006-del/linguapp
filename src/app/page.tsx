@@ -2,6 +2,8 @@ import Link from "next/link";
 import CourseCard from "@/components/course-card";
 import { getPublishedCourses } from "@/lib/courses";
 
+export const dynamic = "force-dynamic";
+
 const features = [
   { number: "01", title: "Learn by level", description: "Start at your current level and build your English skills step by step." },
   { number: "02", title: "Practice every day", description: "Short lessons and quizzes help you turn learning into a habit." },
@@ -9,15 +11,23 @@ const features = [
 ];
 
 export default async function Home() {
-  const courses = await getPublishedCourses();
+  let courses: Awaited<ReturnType<typeof getPublishedCourses>> = [];
+  let coursesUnavailable = false;
+
+  try {
+    courses = await getPublishedCourses();
+  } catch (error) {
+    coursesUnavailable = true;
+    console.error("Could not load published courses:", error);
+  }
 
   return (
-    <main className="min-h-screen">
-      <header className="mx-auto flex max-w-6xl items-center justify-between px-6 py-6">
+    <main className="min-h-screen overflow-x-hidden">
+      <header className="mx-auto flex max-w-6xl items-center justify-between px-4 py-6 sm:px-6">
         <Link href="/" className="text-xl font-bold tracking-tight text-indigo-700">LinguaApp<span className="text-slate-900">.</span></Link>
-        <nav className="flex items-center gap-3 text-sm">
-          <Link href="#courses" className="rounded-full px-4 py-2 text-slate-600 transition hover:text-indigo-700">Courses</Link><Link href="/login" className="rounded-full px-4 py-2 text-slate-600 transition hover:text-indigo-700">Log in</Link>
-          <Link href="/signup" className="rounded-full bg-indigo-600 px-5 py-2.5 font-semibold text-white transition hover:bg-indigo-700">Sign up</Link>
+        <nav className="flex items-center gap-1 text-sm sm:gap-3">
+          <Link href="#courses" className="hidden rounded-full px-4 py-2 text-slate-600 transition hover:text-indigo-700 sm:block">Courses</Link><Link href="/login" className="rounded-full px-3 py-2 text-slate-600 transition hover:text-indigo-700 sm:px-4">Log in</Link>
+          <Link href="/signup" className="rounded-full bg-indigo-600 px-4 py-2.5 font-semibold text-white transition hover:bg-indigo-700 sm:px-5">Sign up</Link>
         </nav>
       </header>
 
@@ -66,6 +76,10 @@ export default async function Home() {
             <div className="mt-8 grid gap-5 md:grid-cols-2">
               {courses.map((course) => <CourseCard key={course.id} course={course} />)}
             </div>
+          ) : coursesUnavailable ? (
+            <p role="alert" className="mt-8 rounded-2xl border border-amber-200 bg-amber-50 p-6 text-amber-900">
+              Danh sách khóa học đang tạm thời không khả dụng. Vui lòng thử lại sau ít phút.
+            </p>
           ) : (
             <p className="mt-8 rounded-2xl border border-slate-200 bg-slate-50 p-6 text-slate-600">No published courses yet. Check back soon.</p>
           )}

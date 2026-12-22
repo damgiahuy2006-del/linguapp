@@ -10,9 +10,18 @@ export default async function DashboardPage() {
 
   if (!user) redirect("/login");
 
-  const courses = await getPublishedCourses();
+  let courses: Awaited<ReturnType<typeof getPublishedCourses>> = [];
+  let coursesUnavailable = false;
+
+  try {
+    courses = await getPublishedCourses();
+  } catch (error) {
+    coursesUnavailable = true;
+    console.error("Could not load published courses:", error);
+  }
   const lessonsByCourse = new Map<string, string[]>();
   const completedLessonIds = new Set<string>();
+  const bestScoresByCourse = new Map<string, number>();
 
   if (courses.length) {
     const { data: lessons, error: lessonsError } = await supabase
@@ -47,6 +56,40 @@ export default async function DashboardPage() {
       for (const item of progress ?? []) {
         completedLessonIds.add(item.lesson_id);
       }
+
+      const { data: quizzes, error: quizzesError } = await supabase
+        .from("quizzes")
+        .select("id,lesson_id")
+        .in("lesson_id", lessonIds);
+
+      if (quizzesError) {
+        throw new Error(`Failed to load quiz progress: ${quizzesError.message}`);
+      }
+
+      const quizIds = (quizzes ?? []).map((quiz) => quiz.id);
+
+      if (quizIds.length) {
+        const { data: attempts, error: attemptsError } = await supabase
+          .from("quiz_attempts")
+          .select("score,quiz_id")
+          .eq("user_id", user.id)
+          .in("quiz_id", quizIds)
+          .order("attempted_at", { ascending: false });
+
+        if (attemptsError) {
+          throw new Error(`Failed to load quiz attempts: ${attemptsError.message}`);
+        }
+
+        for (const attempt of attempts ?? []) {
+          const quiz = (quizzes ?? []).find((item) => item.id === attempt.quiz_id);
+          if (!quiz) continue;
+          const courseLesson = (lessons ?? []).find((lesson) => lesson.id === quiz.lesson_id);
+          if (!courseLesson) continue;
+          const previous = bestScoresByCourse.get(courseLesson.course_id) ?? 0;
+          bestScoresByCourse.set(courseLesson.course_id, Math.max(previous, attempt.score));
+        }
+      }
+
     }
   }
 
@@ -57,6 +100,7 @@ export default async function DashboardPage() {
       progress: {
         completedLessons: lessonIds.filter((lessonId) => completedLessonIds.has(lessonId)).length,
         totalLessons: lessonIds.length,
+        bestScore: bestScoresByCourse.get(course.id) ?? null,
       },
     };
   });
@@ -73,6 +117,10 @@ export default async function DashboardPage() {
           <div className="mt-4 grid gap-5">
             {coursesWithProgress.map((course) => <CourseCard key={course.id} course={course} progress={course.progress} />)}
           </div>
+        ) : coursesUnavailable ? (
+          <p role="alert" className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+            Danh sách khóa học đang tạm thời không khả dụng. Vui lòng thử lại sau ít phút.
+          </p>
         ) : (
           <p className="mt-4 rounded-xl bg-slate-50 p-4 text-sm text-slate-600">No published courses are available yet.</p>
         )}

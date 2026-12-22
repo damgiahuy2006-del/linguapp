@@ -29,7 +29,6 @@ export default function LessonQuiz({ quizId, questions }: { quizId: string; ques
   const [result, setResult] = useState<Result | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [showAll, setShowAll] = useState(false);
   const ordered = useMemo(() => [...questions].sort((a,b) => a.position-b.position), [questions]);
   const manualReviewCount = ordered.filter((question) => question.question_type === "short_answer").length;
   const autoGradedCount = ordered.length - manualReviewCount;

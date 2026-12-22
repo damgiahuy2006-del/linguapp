@@ -11,6 +11,7 @@ type CourseCardProps = {
   progress?: {
     completedLessons: number;
     totalLessons: number;
+    bestScore: number | null;
   };
 };
 
@@ -47,9 +48,16 @@ export default function CourseCard({ course, progress }: CourseCardProps) {
         <div className="mt-6">
           <div className="flex items-center justify-between text-sm">
             <span className="font-medium text-slate-700">Course progress</span>
-            <span className="font-semibold text-indigo-700">
-              {progress.completedLessons}/{progress.totalLessons} lessons · {progressPercent}%
-            </span>
+            <div className="flex items-center gap-2">
+              {progress.bestScore !== null && (
+                <span className="rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-slate-700">
+                  Best quiz: {progress.bestScore}%
+                </span>
+              )}
+              <span className="font-semibold text-indigo-700">
+                {progress.completedLessons}/{progress.totalLessons} lessons · {progressPercent}%
+              </span>
+            </div>
           </div>
           <div
             role="progressbar"
