@@ -21,7 +21,10 @@ export async function submitLessonQuiz(
     p_answers: answers,
   });
 
-  if (error) return { error: error.message };
+  if (error) {
+    console.error("Could not submit lesson quiz:", error);
+    return { error: "Không thể chấm và lưu kết quả bài kiểm tra. Vui lòng thử lại." };
+  }
   return { data };
 }
 
@@ -37,7 +40,10 @@ export async function submitPronunciationAttempt(
     p_transcript: transcript,
   });
 
-  if (error) return { error: error.message };
+  if (error) {
+    console.error("Could not save pronunciation attempt:", error);
+    return { error: "Không thể lưu kết quả luyện phát âm. Vui lòng thử lại." };
+  }
 
   const result = data as { transcript_match?: number; saved_to_account?: boolean } | null;
   if (typeof result?.transcript_match !== "number") {
@@ -55,6 +61,9 @@ export async function setVocabularyLearned(lessonId: string, word: string, learn
     p_learned: learned,
   });
 
-  if (error) return { error: error.message };
+  if (error) {
+    console.error("Could not update vocabulary progress:", error);
+    return { error: "Không thể cập nhật tiến độ từ vựng. Vui lòng thử lại." };
+  }
   return { success: true };
 }

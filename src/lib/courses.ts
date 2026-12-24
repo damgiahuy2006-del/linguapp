@@ -27,3 +27,14 @@ export function formatCourseLevel(level: string) {
 
   return labels[level] ?? `CEFR · ${level.replaceAll("_", " ")}`;
 }
+
+export function formatCourseTitle(slug: string, title: string) {
+  const titles: Record<string, string> = {
+    "english-a1": "Tiếng Anh cho người mới bắt đầu – A1",
+    "english-a2": "Tiếng Anh sơ cấp – A2",
+    "english-b1": "Tiếng Anh trung cấp – B1",
+    "english-b2": "Tiếng Anh trung cấp cao – B2",
+  };
+
+  return titles[slug] ?? title;
+}

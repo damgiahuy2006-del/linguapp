@@ -79,8 +79,8 @@ export default function SpeechRecognitionControl({
     };
     recognition.onerror = (event) => {
       setError(event.error === "not-allowed"
-        ? "Microphone access was denied. Allow microphone access in your browser settings to try again."
-        : `Speech recognition failed (${event.error}). Please try again.`);
+        ? "Bạn chưa cấp quyền sử dụng micrô. Hãy cho phép truy cập micrô trong cài đặt trình duyệt rồi thử lại."
+        : `Nhận dạng giọng nói gặp lỗi (${event.error}). Vui lòng thử lại.`);
       setListening(false);
     };
     recognition.onend = () => {
@@ -99,7 +99,7 @@ export default function SpeechRecognitionControl({
       recognition.start();
     } catch (startError) {
       setListening(false);
-      setError(startError instanceof Error ? startError.message : "Could not start speech recognition.");
+      setError(startError instanceof Error ? `Không thể bắt đầu nhận dạng giọng nói: ${startError.message}` : "Không thể bắt đầu nhận dạng giọng nói.");
     }
   }
 
@@ -112,11 +112,11 @@ export default function SpeechRecognitionControl({
         aria-pressed={listening}
         className={`rounded-full px-4 py-2 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${listening ? "bg-rose-600 text-white hover:bg-rose-700" : "bg-indigo-100 text-indigo-800 hover:bg-indigo-200"}`}
       >
-        {listening ? "Stop recording" : "🎙 Speak into microphone"}
+        {listening ? "Dừng ghi âm" : "🎙 Nhấn để nói"}
       </button>
-      {supported === false && <p className="mt-2 text-sm text-amber-800">Speech recognition is not available in this browser. Try a current version of Chrome or Edge.</p>}
-      {supported && <p className="mt-2 text-xs text-slate-500">Allow microphone access when prompted. Speech recognition may be processed by your browser’s provider.</p>}
-      {listening && interimTranscript && <p aria-live="polite" className="mt-2 text-sm text-slate-600">Hearing: {interimTranscript}</p>}
+      {supported === false && <p className="mt-2 text-sm text-amber-800">Trình duyệt này không hỗ trợ nhận dạng giọng nói. Hãy thử phiên bản Chrome hoặc Edge mới hơn.</p>}
+      {supported && <p className="mt-2 text-xs text-slate-500">Cho phép truy cập micrô khi trình duyệt yêu cầu. Giọng nói có thể được xử lý bởi nhà cung cấp dịch vụ của trình duyệt.</p>}
+      {listening && interimTranscript && <p aria-live="polite" className="mt-2 text-sm text-slate-600">Đang nghe: {interimTranscript}</p>}
       {error && <p role="alert" className="mt-2 text-sm text-rose-700">{error}</p>}
     </div>
   );

@@ -40,9 +40,22 @@ function createSubmissionId() {
 
 function getSubmittedAnswer(question: QuizQuestion, answer: Answer | undefined) {
   if (answer?.option_id) {
-    return question.answer_options.find((option) => option.id === answer.option_id)?.option_text ?? "Selected option";
+    return question.answer_options.find((option) => option.id === answer.option_id)?.option_text ?? "Đáp án đã chọn";
   }
-  return answer?.answer_text?.trim() || "No answer";
+  return answer?.answer_text?.trim() || "Chưa có câu trả lời";
+}
+
+function getCategoryLabel(category: string) {
+  const labels: Record<string, string> = {
+    grammar: "Ngữ pháp",
+    vocabulary: "Từ vựng",
+    listening: "Nghe",
+    speaking: "Nói",
+    reading: "Đọc",
+    writing: "Viết",
+    pronunciation: "Phát âm",
+  };
+  return labels[category] ?? category.replaceAll("_", " ");
 }
 
 export default function LessonQuiz({ quizId, questions }: { quizId: string; questions: QuizQuestion[] }) {
@@ -70,7 +83,7 @@ export default function LessonQuiz({ quizId, questions }: { quizId: string; ques
     if (submissionInFlight.current || result) return;
     if (!allAnswered) {
       setSubmissionState("answering");
-      setSubmissionError(`Answer all ${ordered.length} questions before submitting.`);
+      setSubmissionError(`Vui lòng trả lời đủ ${ordered.length} câu trước khi nộp bài.`);
       return;
     }
     if (!submissionId.current) submissionId.current = createSubmissionId();
@@ -94,7 +107,7 @@ export default function LessonQuiz({ quizId, questions }: { quizId: string; ques
       const request = submitLessonQuiz(quizId, submissionId.current ?? createSubmissionId(), payload);
       const timeout = new Promise<never>((_, reject) => {
         timeoutId = setTimeout(
-          () => reject(new Error("The server did not respond within 30 seconds. Check your connection and try again.")),
+          () => reject(new Error("Máy chủ chưa phản hồi trong 30 giây. Hãy kiểm tra kết nối rồi thử lại.")),
           30_000,
         );
       });
@@ -111,18 +124,17 @@ export default function LessonQuiz({ quizId, questions }: { quizId: string; ques
         || typeof submittedResult.score !== "number"
         || !Array.isArray(submittedResult.feedback)
       ) {
-        throw new Error("The server returned an invalid quiz result. Your answers are still available.");
+        throw new Error("Máy chủ trả về kết quả không hợp lệ. Câu trả lời của bạn vẫn được giữ lại.");
       }
 
       setResult(submittedResult);
       setShowReview(false);
       setSubmissionState("result");
     } catch (error) {
-      setSubmissionError(
-        error instanceof Error
-          ? `Could not submit the quiz: ${error.message}`
-          : "Could not submit the quiz because the connection failed. Check your connection and try again.",
-      );
+      console.error("Could not submit quiz:", error);
+      setSubmissionError(error instanceof Error && error.message.startsWith("Máy chủ chưa phản hồi")
+        ? error.message
+        : "Không thể nộp bài. Câu trả lời của bạn vẫn được giữ lại; hãy kiểm tra kết nối rồi thử lại.");
       setSubmissionState("error");
     } finally {
       if (timeoutId) clearTimeout(timeoutId);
@@ -150,14 +162,14 @@ export default function LessonQuiz({ quizId, questions }: { quizId: string; ques
     <section id="practice" className="mt-10 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p className="text-sm font-semibold uppercase tracking-wider text-indigo-700">Practice quiz</p>
-          <h2 className="mt-1 text-2xl font-bold text-slate-900">Check your understanding</h2>
+          <p className="text-sm font-semibold uppercase tracking-wider text-indigo-700">Bài luyện tập</p>
+          <h2 className="mt-1 text-2xl font-bold text-slate-900">Kiểm tra mức độ hiểu bài</h2>
           <p className="mt-2 text-sm text-slate-500">
-            {ordered.length} questions • {autoGradedCount} auto-graded • {manualReviewCount} for review
+            {ordered.length} câu hỏi • {autoGradedCount} câu chấm tự động • {manualReviewCount} câu cần xem xét
           </p>
         </div>
         <span className="rounded-full bg-indigo-50 px-3 py-1.5 text-sm font-semibold text-indigo-700">
-          {answeredCount}/{ordered.length} answered
+          {answeredCount}/{ordered.length} câu đã trả lời
         </span>
       </div>
       <div className="mt-5 h-2 overflow-hidden rounded-full bg-slate-100">
@@ -181,11 +193,11 @@ export default function LessonQuiz({ quizId, questions }: { quizId: string; ques
                 <div className="min-w-0 flex-1">
                   <div className="mb-2 flex flex-wrap gap-2">
                     <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium capitalize text-slate-600">
-                      {question.category.replace("_", " ")}
+                      {getCategoryLabel(question.category)}
                     </span>
                     {isOpen && (
                       <span className="rounded-full bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-700">
-                        {question.category === "speaking" ? "Speaking response" : "Written response"}
+                        {question.category === "speaking" ? "Câu trả lời nói" : "Câu trả lời viết"}
                       </span>
                     )}
                   </div>
@@ -194,8 +206,8 @@ export default function LessonQuiz({ quizId, questions }: { quizId: string; ques
                     <div className="mt-3">
                       <SpeechSynthesisButton
                         text={question.audio_text}
-                        label="▶ Play audio"
-                        playingLabel="Stop audio"
+                        label="▶ Nghe câu hỏi"
+                        playingLabel="Dừng phát"
                         disabled={submissionState === "submitting"}
                       />
                     </div>
@@ -207,7 +219,7 @@ export default function LessonQuiz({ quizId, questions }: { quizId: string; ques
                         value={answers[question.id]?.answer_text ?? ""}
                         onChange={(event) => updateAnswer(question.id, { answer_text: event.target.value })}
                         rows={4}
-                        placeholder={question.category === "speaking" ? "Speak or write your answer here..." : "Write your answer here..."}
+                        placeholder={question.category === "speaking" ? "Nói hoặc nhập câu trả lời tại đây..." : "Nhập câu trả lời tại đây..."}
                         className="mt-3 w-full rounded-xl border border-slate-200 p-3 text-sm outline-none transition focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 disabled:bg-slate-50"
                       />
                       {question.category === "speaking" && !answersLocked && (
@@ -221,7 +233,7 @@ export default function LessonQuiz({ quizId, questions }: { quizId: string; ques
                       disabled={answersLocked}
                       value={answers[question.id]?.answer_text ?? ""}
                       onChange={(event) => updateAnswer(question.id, { answer_text: event.target.value })}
-                      placeholder="Type your answer..."
+                      placeholder="Nhập câu trả lời..."
                       className="mt-3 w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 disabled:bg-slate-50"
                     />
                   ) : (
@@ -263,24 +275,24 @@ export default function LessonQuiz({ quizId, questions }: { quizId: string; ques
                     >
                       <p className="font-semibold">
                         {feedback.correct === true
-                          ? "Correct"
+                          ? "Chính xác"
                           : feedback.correct === false
-                            ? "Not quite"
-                            : "Saved for review"}
+                            ? "Chưa chính xác"
+                            : "Đã lưu để xem xét"}
                       </p>
                       <p className="mt-2">
-                        <span className="font-semibold">Your answer: </span>
+                        <span className="font-semibold">Câu trả lời của bạn: </span>
                         {getSubmittedAnswer(question, answers[question.id])}
                       </p>
                       {feedback.correct === false && feedback.correct_answer && (
                         <p className="mt-1">
-                          <span className="font-semibold">Correct answer: </span>
+                          <span className="font-semibold">Đáp án đúng: </span>
                           {feedback.correct_answer}
                         </p>
                       )}
-                      <p className="mt-2 font-semibold">Explanation</p>
+                      <p className="mt-2 font-semibold">Giải thích</p>
                       <p className="mt-1 leading-6">
-                        {explanation || "Compare your response with the correct answer and the rule tested in this question."}
+                        {explanation || "Hãy đối chiếu câu trả lời của bạn với đáp án đúng và quy tắc được kiểm tra trong câu hỏi này."}
                       </p>
                     </div>
                   )}
@@ -295,10 +307,10 @@ export default function LessonQuiz({ quizId, questions }: { quizId: string; ques
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="text-xs text-slate-500">
-              Speaking and writing are saved separately and are not included in the automatic score.
+              Câu trả lời nói và viết được lưu riêng, không tính vào điểm tự động.
             </p>
             {!allAnswered && (
-              <p className="mt-1 text-xs text-amber-700">Answer every question to enable submission.</p>
+              <p className="mt-1 text-xs text-amber-700">Hãy trả lời tất cả câu hỏi để có thể nộp bài.</p>
             )}
           </div>
           <button
@@ -307,16 +319,16 @@ export default function LessonQuiz({ quizId, questions }: { quizId: string; ques
             onClick={requestConfirmation}
             className="rounded-full bg-indigo-600 px-6 py-3 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            Review and submit
+            Xem lại và nộp bài
           </button>
         </div>
       )}
 
       {submissionState === "confirming" && (
-        <div role="group" aria-label="Confirm quiz submission" className="mt-6 rounded-2xl border border-indigo-200 bg-indigo-50 p-5">
-          <p className="font-semibold text-indigo-950">Ready to submit your answers?</p>
+        <div role="group" aria-label="Xác nhận nộp bài kiểm tra" className="mt-6 rounded-2xl border border-indigo-200 bg-indigo-50 p-5">
+          <p className="font-semibold text-indigo-950">Bạn đã sẵn sàng nộp bài chưa?</p>
           <p className="mt-1 text-sm text-indigo-900">
-            You answered all {ordered.length} questions. You cannot change your answers after submitting.
+            Bạn đã trả lời đủ {ordered.length} câu. Sau khi nộp, bạn sẽ không thể thay đổi câu trả lời.
           </p>
           <div className="mt-4 flex flex-wrap gap-3">
             <button
@@ -324,14 +336,14 @@ export default function LessonQuiz({ quizId, questions }: { quizId: string; ques
               onClick={() => setSubmissionState("answering")}
               className="rounded-full border border-indigo-300 bg-white px-5 py-2.5 text-sm font-semibold text-indigo-900"
             >
-              Go back
+              Quay lại
             </button>
             <button
               type="button"
               onClick={submitConfirmedAnswers}
               className="rounded-full bg-indigo-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-800"
             >
-              Confirm and submit
+              Xác nhận nộp bài
             </button>
           </div>
         </div>
@@ -339,7 +351,7 @@ export default function LessonQuiz({ quizId, questions }: { quizId: string; ques
 
       {submissionState === "submitting" && (
         <p role="status" className="mt-6 rounded-xl bg-indigo-50 p-4 text-sm font-medium text-indigo-900">
-          Submitting and grading your answers…
+          Đang nộp bài và chấm điểm…
         </p>
       )}
 
@@ -352,7 +364,7 @@ export default function LessonQuiz({ quizId, questions }: { quizId: string; ques
               onClick={requestConfirmation}
               className="rounded-full bg-rose-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-rose-800"
             >
-              Try again
+              Thử lại
             </button>
             <button
               type="button"
@@ -363,7 +375,7 @@ export default function LessonQuiz({ quizId, questions }: { quizId: string; ques
               }}
               className="rounded-full border border-rose-300 bg-white px-5 py-2.5 text-sm font-semibold text-rose-900"
             >
-              Edit answers
+              Sửa câu trả lời
             </button>
           </div>
         </div>
@@ -371,13 +383,13 @@ export default function LessonQuiz({ quizId, questions }: { quizId: string; ques
 
       {submissionState === "result" && result && (
         <div aria-live="polite" className="mt-6 rounded-2xl bg-indigo-50 p-5">
-          <p className="text-sm font-semibold text-indigo-700">Your result</p>
+          <p className="text-sm font-semibold text-indigo-700">Kết quả của bạn</p>
           <p className="mt-1 text-3xl font-bold text-slate-900">{result.score}%</p>
           <p className="mt-2 text-sm text-slate-700">
-            {result.correct_count}/{result.objective_count} objective questions correct. {result.manual_review_count} speaking/writing responses saved for review.
+            Đúng {result.correct_count}/{result.objective_count} câu hỏi chấm tự động. Đã lưu {result.manual_review_count} câu trả lời nói/viết để xem xét.
           </p>
           <p className="mt-1 text-sm font-medium text-indigo-800">
-            {result.passed ? "You passed this quiz!" : "Review the explanations and try again."}
+            {result.passed ? "Bạn đã vượt qua bài kiểm tra!" : "Hãy xem phần giải thích và thử lại nhé."}
           </p>
           <div className="mt-4 flex flex-wrap gap-3">
             <button
@@ -385,14 +397,14 @@ export default function LessonQuiz({ quizId, questions }: { quizId: string; ques
               onClick={() => setShowReview((current) => !current)}
               className="rounded-full border border-indigo-300 bg-white px-5 py-2.5 text-sm font-semibold text-indigo-900"
             >
-              {showReview ? "Hide answer review" : "Review answers"}
+              {showReview ? "Ẩn phần xem lại" : "Xem lại đáp án"}
             </button>
             <button
               type="button"
               onClick={startOver}
               className="rounded-full bg-indigo-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-800"
             >
-              Retake quiz
+              Làm lại bài
             </button>
           </div>
         </div>

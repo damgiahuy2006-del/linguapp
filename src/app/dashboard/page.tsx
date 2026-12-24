@@ -112,7 +112,7 @@ export default async function DashboardPage() {
       <p className="mt-3 text-gray-600">Xin chào {displayName}.</p>
       <p className="mt-1 text-sm text-gray-500">Tài khoản: {user.email}</p>
       <section className="mt-8">
-        <h2 className="text-xl font-bold text-slate-900">Choose a course</h2>
+        <h2 className="text-xl font-bold text-slate-900">Chọn khóa học</h2>
         {coursesWithProgress.length > 0 ? (
           <div className="mt-4 grid gap-5">
             {coursesWithProgress.map((course) => <CourseCard key={course.id} course={course} progress={course.progress} />)}
@@ -122,7 +122,7 @@ export default async function DashboardPage() {
             Danh sách khóa học đang tạm thời không khả dụng. Vui lòng thử lại sau ít phút.
           </p>
         ) : (
-          <p className="mt-4 rounded-xl bg-slate-50 p-4 text-sm text-slate-600">No published courses are available yet.</p>
+          <p className="mt-4 rounded-xl bg-slate-50 p-4 text-sm text-slate-600">Hiện chưa có khóa học nào được đăng tải.</p>
         )}
       </section>
       <form action={signOut} className="mt-8">

@@ -35,7 +35,7 @@ export default function SpeechSynthesisButton({
 
   function play() {
     if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") {
-      setError("Audio playback is not supported in this browser.");
+      setError("Trình duyệt này không hỗ trợ phát âm thanh.");
       return;
     }
 
@@ -72,7 +72,7 @@ export default function SpeechSynthesisButton({
       utteranceRef.current = null;
       if (activeSpeechStop === stopCurrent) activeSpeechStop = null;
       setPlaying(false);
-      setError(`Audio playback failed (${event.error}).`);
+      setError(`Phát âm thanh thất bại (${event.error}).`);
     };
 
     utteranceRef.current = utterance;

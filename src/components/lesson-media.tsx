@@ -23,8 +23,8 @@ export default function LessonMedia({ media }: { media?: LessonMediaData }) {
 
   return (
     <section className="mt-7 rounded-3xl border border-slate-200 bg-white p-6 sm:p-8">
-      <p className="text-sm font-semibold uppercase tracking-wider text-indigo-700">Part 2</p>
-      <h2 className="mt-1 text-2xl font-bold text-slate-900">Explore – Hình ảnh và video</h2>
+      <p className="text-sm font-semibold uppercase tracking-wider text-indigo-700">Phần 2</p>
+      <h2 className="mt-1 text-2xl font-bold text-slate-900">Hình ảnh và video</h2>
       <div className="mt-5 grid gap-6 md:grid-cols-2">
         {media.image && (
           <figure>
@@ -34,9 +34,9 @@ export default function LessonMedia({ media }: { media?: LessonMediaData }) {
             <figcaption className="mt-2 text-xs leading-5 text-slate-600">
               {media.image.title} · {media.image.creator} · {media.image.license}
               {" — "}
-              <a href={media.image.license_url} target="_blank" rel="noreferrer" className="font-medium text-indigo-700 underline">license</a>
+              <a href={media.image.license_url} target="_blank" rel="noreferrer" className="font-medium text-indigo-700 underline">giấy phép</a>
               {" · "}
-              <a href={media.image.source_url} target="_blank" rel="noreferrer" className="font-medium text-indigo-700 underline">source</a>
+              <a href={media.image.source_url} target="_blank" rel="noreferrer" className="font-medium text-indigo-700 underline">nguồn ảnh</a>
             </figcaption>
           </figure>
         )}
@@ -54,7 +54,7 @@ export default function LessonMedia({ media }: { media?: LessonMediaData }) {
             </div>
             <figcaption className="mt-2 text-xs leading-5 text-slate-600">
               {media.video.title} · {media.video.provider} ·{" "}
-              <a href={media.video.url} target="_blank" rel="noreferrer" className="font-medium text-indigo-700 underline">Watch on YouTube</a>
+              <a href={media.video.url} target="_blank" rel="noreferrer" className="font-medium text-indigo-700 underline">Xem trên YouTube</a>
             </figcaption>
           </figure>
         )}

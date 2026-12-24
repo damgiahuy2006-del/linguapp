@@ -54,12 +54,13 @@ export default function VocabularyPractice({
       if (!saved) return;
       const parsed: unknown = JSON.parse(saved);
       if (!Array.isArray(parsed) || !parsed.every((word) => typeof word === "string")) {
-        throw new Error("Saved vocabulary progress has an invalid format.");
+        throw new Error("Dữ liệu tiến độ từ vựng đã lưu không đúng định dạng.");
       }
       const validWords = new Set(entries.map((entry) => entry.word.toLocaleLowerCase()));
       setLearnedWords(parsed.filter((word: string) => validWords.has(word.toLocaleLowerCase())));
     } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : "Could not load saved vocabulary progress.");
+      console.error("Could not load saved vocabulary progress:", loadError);
+      setError("Không thể tải tiến độ từ vựng đã lưu. Vui lòng tải lại trang để thử lại.");
     }
   }, [authenticated, entries, storageKey]);
 
@@ -87,7 +88,8 @@ export default function VocabularyPractice({
         ? current.filter((savedWord) => savedWord.toLocaleLowerCase() !== word.toLocaleLowerCase())
         : [...current.filter((savedWord) => savedWord.toLocaleLowerCase() !== word.toLocaleLowerCase()), word]);
     } catch (saveError) {
-      setError(saveError instanceof Error ? saveError.message : "Could not save vocabulary progress.");
+      console.error("Could not save vocabulary progress:", saveError);
+      setError("Không thể lưu tiến độ từ vựng. Vui lòng thử lại.");
     } finally {
       setPendingWord(null);
     }
@@ -101,8 +103,8 @@ export default function VocabularyPractice({
     <section className="mt-7 rounded-3xl border border-slate-200 bg-white p-6 sm:p-8">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-sm font-semibold uppercase tracking-wider text-indigo-700">Part 1</p>
-          <h2 className="mt-1 text-2xl font-bold text-slate-900">Vocabulary – Từ vựng</h2>
+          <p className="text-sm font-semibold uppercase tracking-wider text-indigo-700">Phần 1</p>
+          <h2 className="mt-1 text-2xl font-bold text-slate-900">Từ vựng</h2>
         </div>
         <p className="text-sm font-medium text-slate-600">{learnedCount}/{entries.length} từ đã học</p>
       </div>
@@ -125,7 +127,7 @@ export default function VocabularyPractice({
               </div>
               <div className="mt-4 rounded-xl bg-white p-3">
                 <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                  {entry.exampleSource === "lesson" ? "Example from this lesson" : "Meaning example"}
+                  {entry.exampleSource === "lesson" ? "Ví dụ trong bài học" : "Ví dụ minh họa nghĩa"}
                 </p>
                 <p className="mt-1 text-sm leading-6 text-slate-700">{entry.example}</p>
               </div>
@@ -144,7 +146,7 @@ export default function VocabularyPractice({
       </div>
       {error && <p role="alert" className="mt-4 rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
       <p className="mt-4 text-xs leading-5 text-slate-500">
-        {authenticated ? "Tiến độ được lưu vào tài khoản của bạn." : "Tiến độ khách được lưu trên trình duyệt này."}
+        {authenticated ? "Tiến độ được lưu vào tài khoản của bạn." : "Tiến độ học được lưu trên trình duyệt này."}
       </p>
     </section>
   );
