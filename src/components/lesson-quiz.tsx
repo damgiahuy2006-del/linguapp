@@ -1,16 +1,19 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { submitLessonQuiz } from "@/app/courses/[courseSlug]/lessons/[lessonSlug]/actions";
 import SpeechRecognitionControl from "@/components/speech-recognition-control";
+import SpeechSynthesisButton, { stopSpeechSynthesis } from "@/components/speech-synthesis-button";
 
 type Option = { id: string; option_text: string; position: number };
+type Answer = { option_id?: string; answer_text?: string };
 export type QuizQuestion = {
   id: string;
   prompt: string;
   question_type: string;
   category: string;
   explanation: string | null;
+  audio_text: string | null;
   position: number;
   answer_options: Option[];
 };
@@ -23,73 +26,262 @@ type Result = {
   manual_review_count: number;
   feedback: Feedback[];
 };
+type SubmissionState = "answering" | "confirming" | "submitting" | "error" | "result";
+
+function createSubmissionId() {
+  if (typeof crypto.randomUUID === "function") return crypto.randomUUID();
+
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = [...bytes].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
+function getSubmittedAnswer(question: QuizQuestion, answer: Answer | undefined) {
+  if (answer?.option_id) {
+    return question.answer_options.find((option) => option.id === answer.option_id)?.option_text ?? "Selected option";
+  }
+  return answer?.answer_text?.trim() || "No answer";
+}
 
 export default function LessonQuiz({ quizId, questions }: { quizId: string; questions: QuizQuestion[] }) {
-  const [answers, setAnswers] = useState<Record<string, { option_id?: string; answer_text?: string }>>({});
+  const [answers, setAnswers] = useState<Record<string, Answer>>({});
   const [result, setResult] = useState<Result | null>(null);
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
-  const ordered = useMemo(() => [...questions].sort((a,b) => a.position-b.position), [questions]);
+  const [submissionError, setSubmissionError] = useState("");
+  const [submissionState, setSubmissionState] = useState<SubmissionState>("answering");
+  const [showReview, setShowReview] = useState(false);
+  const submissionInFlight = useRef(false);
+  const submissionId = useRef<string | null>(null);
+  const ordered = useMemo(() => [...questions].sort((a, b) => a.position - b.position), [questions]);
   const manualReviewCount = ordered.filter((question) => question.question_type === "short_answer").length;
   const autoGradedCount = ordered.length - manualReviewCount;
-  const answeredCount = ordered.filter((q) => {
-    const a = answers[q.id];
-    return Boolean(a?.option_id || a?.answer_text?.trim());
+  const answeredCount = ordered.filter((question) => {
+    const answer = answers[question.id];
+    if (question.question_type === "single_choice") {
+      return question.answer_options.some((option) => option.id === answer?.option_id);
+    }
+    return Boolean(answer?.answer_text?.trim());
   }).length;
+  const allAnswered = ordered.length > 0 && answeredCount === ordered.length;
+  const answersLocked = ["confirming", "submitting", "error", "result"].includes(submissionState);
 
-  async function handleSubmit() {
-    setBusy(true); setError("");
-    const payload = ordered.map((q) => ({ question_id: q.id, ...answers[q.id] }));
-    const response = await submitLessonQuiz(quizId, payload);
-    if (response.error) setError(response.error);
-    else setResult(response.data as Result);
-    setBusy(false);
+  function requestConfirmation() {
+    if (submissionInFlight.current || result) return;
+    if (!allAnswered) {
+      setSubmissionState("answering");
+      setSubmissionError(`Answer all ${ordered.length} questions before submitting.`);
+      return;
+    }
+    if (!submissionId.current) submissionId.current = createSubmissionId();
+    setSubmissionError("");
+    setSubmissionState("confirming");
+  }
+
+  async function submitConfirmedAnswers() {
+    if (submissionInFlight.current || !allAnswered) return;
+    submissionInFlight.current = true;
+    setSubmissionState("submitting");
+    setSubmissionError("");
+    stopSpeechSynthesis();
+    let timeoutId: ReturnType<typeof setTimeout> | undefined;
+
+    try {
+      const payload = ordered.map((question) => ({
+        question_id: question.id,
+        ...answers[question.id],
+      }));
+      const request = submitLessonQuiz(quizId, submissionId.current ?? createSubmissionId(), payload);
+      const timeout = new Promise<never>((_, reject) => {
+        timeoutId = setTimeout(
+          () => reject(new Error("The server did not respond within 30 seconds. Check your connection and try again.")),
+          30_000,
+        );
+      });
+      const response = await Promise.race([request, timeout]);
+      if (response.error) {
+        setSubmissionError(response.error);
+        setSubmissionState("error");
+        return;
+      }
+
+      const submittedResult = response.data as Result | null;
+      if (
+        !submittedResult
+        || typeof submittedResult.score !== "number"
+        || !Array.isArray(submittedResult.feedback)
+      ) {
+        throw new Error("The server returned an invalid quiz result. Your answers are still available.");
+      }
+
+      setResult(submittedResult);
+      setShowReview(false);
+      setSubmissionState("result");
+    } catch (error) {
+      setSubmissionError(
+        error instanceof Error
+          ? `Could not submit the quiz: ${error.message}`
+          : "Could not submit the quiz because the connection failed. Check your connection and try again.",
+      );
+      setSubmissionState("error");
+    } finally {
+      if (timeoutId) clearTimeout(timeoutId);
+      submissionInFlight.current = false;
+    }
+  }
+
+  function startOver() {
+    if (submissionInFlight.current) return;
+    setAnswers({});
+    setResult(null);
+    setSubmissionError("");
+    setSubmissionState("answering");
+    setShowReview(false);
+    submissionId.current = null;
+  }
+
+  function updateAnswer(questionId: string, answer: Answer) {
+    setAnswers((current) => ({ ...current, [questionId]: answer }));
+    setSubmissionError("");
+    submissionId.current = null;
   }
 
   return (
     <section id="practice" className="mt-10 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8">
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <div><p className="text-sm font-semibold uppercase tracking-wider text-indigo-700">Practice quiz</p><h2 className="mt-1 text-2xl font-bold text-slate-900">Check your understanding</h2><p className="mt-2 text-sm text-slate-500">{ordered.length} questions • {autoGradedCount} auto-graded • {manualReviewCount} for review</p></div>
-        <span className="rounded-full bg-indigo-50 px-3 py-1.5 text-sm font-semibold text-indigo-700">{answeredCount}/{ordered.length} answered</span>
+        <div>
+          <p className="text-sm font-semibold uppercase tracking-wider text-indigo-700">Practice quiz</p>
+          <h2 className="mt-1 text-2xl font-bold text-slate-900">Check your understanding</h2>
+          <p className="mt-2 text-sm text-slate-500">
+            {ordered.length} questions • {autoGradedCount} auto-graded • {manualReviewCount} for review
+          </p>
+        </div>
+        <span className="rounded-full bg-indigo-50 px-3 py-1.5 text-sm font-semibold text-indigo-700">
+          {answeredCount}/{ordered.length} answered
+        </span>
       </div>
-      <div className="mt-5 h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-indigo-600 transition-all" style={{ width: `${ordered.length ? answeredCount / ordered.length * 100 : 0}%` }} /></div>
+      <div className="mt-5 h-2 overflow-hidden rounded-full bg-slate-100">
+        <div
+          className="h-full rounded-full bg-indigo-600 transition-all"
+          style={{ width: `${ordered.length ? (answeredCount / ordered.length) * 100 : 0}%` }}
+        />
+      </div>
       <div className="mt-7 space-y-6">
-        {ordered.map((q) => {
-          const feedback = result?.feedback?.find((item) => item.question_id === q.id);
-          const isOpen = q.question_type === "short_answer";
-          const isFill = q.question_type === "fill_blank";
+        {ordered.map((question) => {
+          const feedback = result?.feedback?.find((item) => item.question_id === question.id);
+          const isOpen = question.question_type === "short_answer";
+          const isFill = question.question_type === "fill_blank";
+          const explanation = feedback?.explanation ?? question.explanation;
           return (
-            <article key={q.id} className="border-b border-slate-100 pb-6 last:border-0">
+            <article key={question.id} className="border-b border-slate-100 pb-6 last:border-0">
               <div className="flex items-start gap-3">
-                <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-slate-100 text-sm font-bold text-slate-600">{q.position}</span>
+                <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-slate-100 text-sm font-bold text-slate-600">
+                  {question.position}
+                </span>
                 <div className="min-w-0 flex-1">
-                  <div className="mb-2 flex flex-wrap gap-2"><span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium capitalize text-slate-600">{q.category.replace("_"," ")}</span>{isOpen && <span className="rounded-full bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-700">{q.category === "speaking" ? "Speaking response" : "Written response"}</span>}</div>
-                  <h3 className="font-semibold leading-7 text-slate-900">{q.prompt}</h3>
+                  <div className="mb-2 flex flex-wrap gap-2">
+                    <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium capitalize text-slate-600">
+                      {question.category.replace("_", " ")}
+                    </span>
+                    {isOpen && (
+                      <span className="rounded-full bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-700">
+                        {question.category === "speaking" ? "Speaking response" : "Written response"}
+                      </span>
+                    )}
+                  </div>
+                  <h3 className="font-semibold leading-7 text-slate-900">{question.prompt}</h3>
+                  {question.category === "listening" && question.audio_text && (
+                    <div className="mt-3">
+                      <SpeechSynthesisButton
+                        text={question.audio_text}
+                        label="▶ Play audio"
+                        playingLabel="Stop audio"
+                        disabled={submissionState === "submitting"}
+                      />
+                    </div>
+                  )}
                   {isOpen ? (
                     <>
-                      <textarea disabled={Boolean(result)} value={answers[q.id]?.answer_text ?? ""} onChange={(e) => setAnswers((prev) => ({ ...prev, [q.id]: { answer_text: e.target.value } }))} rows={4} placeholder={q.category === "speaking" ? "Speak or write your answer here..." : "Write your answer here..."} className="mt-3 w-full rounded-xl border border-slate-200 p-3 text-sm outline-none transition focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 disabled:bg-slate-50" />
-                      {q.category === "speaking" && !result && (
+                      <textarea
+                        disabled={answersLocked}
+                        value={answers[question.id]?.answer_text ?? ""}
+                        onChange={(event) => updateAnswer(question.id, { answer_text: event.target.value })}
+                        rows={4}
+                        placeholder={question.category === "speaking" ? "Speak or write your answer here..." : "Write your answer here..."}
+                        className="mt-3 w-full rounded-xl border border-slate-200 p-3 text-sm outline-none transition focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 disabled:bg-slate-50"
+                      />
+                      {question.category === "speaking" && !answersLocked && (
                         <SpeechRecognitionControl
-                          onTranscript={(transcript) => setAnswers((prev) => ({ ...prev, [q.id]: { answer_text: transcript } }))}
+                          onTranscript={(transcript) => updateAnswer(question.id, { answer_text: transcript })}
                         />
                       )}
                     </>
                   ) : isFill ? (
-                    <input disabled={Boolean(result)} value={answers[q.id]?.answer_text ?? ""} onChange={(e) => setAnswers((prev) => ({ ...prev, [q.id]: { answer_text: e.target.value } }))} placeholder="Type your answer..." className="mt-3 w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 disabled:bg-slate-50" />
+                    <input
+                      disabled={answersLocked}
+                      value={answers[question.id]?.answer_text ?? ""}
+                      onChange={(event) => updateAnswer(question.id, { answer_text: event.target.value })}
+                      placeholder="Type your answer..."
+                      className="mt-3 w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 disabled:bg-slate-50"
+                    />
                   ) : (
                     <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                      {[...(q.answer_options ?? [])].sort((a,b)=>a.position-b.position).map((option) => (
-                        <label key={option.id} className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 text-sm transition ${answers[q.id]?.option_id === option.id ? "border-indigo-500 bg-indigo-50 text-indigo-900" : "border-slate-200 hover:border-indigo-200"} ${result ? "cursor-default" : ""}`}>
-                          <input type="radio" name={q.id} value={option.id} checked={answers[q.id]?.option_id === option.id} disabled={Boolean(result)} onChange={() => setAnswers((prev) => ({ ...prev, [q.id]: { option_id: option.id } }))} className="accent-indigo-600" />
-                          {option.option_text}
-                        </label>
-                      ))}
+                      {[...(question.answer_options ?? [])]
+                        .sort((a, b) => a.position - b.position)
+                        .map((option) => (
+                          <label
+                            key={option.id}
+                            className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 text-sm transition ${
+                              answers[question.id]?.option_id === option.id
+                                ? "border-indigo-500 bg-indigo-50 text-indigo-900"
+                                : "border-slate-200 hover:border-indigo-200"
+                            } ${answersLocked ? "cursor-default" : ""}`}
+                          >
+                            <input
+                              type="radio"
+                              name={question.id}
+                              value={option.id}
+                              checked={answers[question.id]?.option_id === option.id}
+                              disabled={answersLocked}
+                              onChange={() => updateAnswer(question.id, { option_id: option.id })}
+                              className="accent-indigo-600"
+                            />
+                            {option.option_text}
+                          </label>
+                        ))}
                     </div>
                   )}
-                  {result && (
-                    <div className={`mt-3 rounded-xl p-3 text-sm ${feedback?.correct === true ? "bg-emerald-50 text-emerald-800" : feedback?.correct === false ? "bg-rose-50 text-rose-800" : "bg-amber-50 text-amber-900"}`}>
-                      <p className="font-semibold">{feedback?.correct === true ? "Correct" : feedback?.correct === false ? "Not quite" : "Saved for review"}</p>
-                      <p className="mt-1">{feedback?.explanation ?? q.explanation}</p>{feedback?.correct === false && feedback.correct_answer && <p className="mt-2 font-semibold">Correct answer: {feedback.correct_answer}</p>}
+                  {result && showReview && feedback && (
+                    <div
+                      className={`mt-3 rounded-xl p-4 text-sm ${
+                        feedback.correct === true
+                          ? "bg-emerald-50 text-emerald-900"
+                          : feedback.correct === false
+                            ? "bg-rose-50 text-rose-900"
+                            : "bg-amber-50 text-amber-950"
+                      }`}
+                    >
+                      <p className="font-semibold">
+                        {feedback.correct === true
+                          ? "Correct"
+                          : feedback.correct === false
+                            ? "Not quite"
+                            : "Saved for review"}
+                      </p>
+                      <p className="mt-2">
+                        <span className="font-semibold">Your answer: </span>
+                        {getSubmittedAnswer(question, answers[question.id])}
+                      </p>
+                      {feedback.correct === false && feedback.correct_answer && (
+                        <p className="mt-1">
+                          <span className="font-semibold">Correct answer: </span>
+                          {feedback.correct_answer}
+                        </p>
+                      )}
+                      <p className="mt-2 font-semibold">Explanation</p>
+                      <p className="mt-1 leading-6">
+                        {explanation || "Compare your response with the correct answer and the rule tested in this question."}
+                      </p>
                     </div>
                   )}
                 </div>
@@ -98,18 +290,111 @@ export default function LessonQuiz({ quizId, questions }: { quizId: string; ques
           );
         })}
       </div>
-      {error && <p role="alert" className="mt-4 rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
-      {result ? (
-        <div className="mt-6 rounded-2xl bg-indigo-50 p-5">
+
+      {submissionState === "answering" && (
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="text-xs text-slate-500">
+              Speaking and writing are saved separately and are not included in the automatic score.
+            </p>
+            {!allAnswered && (
+              <p className="mt-1 text-xs text-amber-700">Answer every question to enable submission.</p>
+            )}
+          </div>
+          <button
+            type="button"
+            disabled={!allAnswered}
+            onClick={requestConfirmation}
+            className="rounded-full bg-indigo-600 px-6 py-3 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            Review and submit
+          </button>
+        </div>
+      )}
+
+      {submissionState === "confirming" && (
+        <div role="group" aria-label="Confirm quiz submission" className="mt-6 rounded-2xl border border-indigo-200 bg-indigo-50 p-5">
+          <p className="font-semibold text-indigo-950">Ready to submit your answers?</p>
+          <p className="mt-1 text-sm text-indigo-900">
+            You answered all {ordered.length} questions. You cannot change your answers after submitting.
+          </p>
+          <div className="mt-4 flex flex-wrap gap-3">
+            <button
+              type="button"
+              onClick={() => setSubmissionState("answering")}
+              className="rounded-full border border-indigo-300 bg-white px-5 py-2.5 text-sm font-semibold text-indigo-900"
+            >
+              Go back
+            </button>
+            <button
+              type="button"
+              onClick={submitConfirmedAnswers}
+              className="rounded-full bg-indigo-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-800"
+            >
+              Confirm and submit
+            </button>
+          </div>
+        </div>
+      )}
+
+      {submissionState === "submitting" && (
+        <p role="status" className="mt-6 rounded-xl bg-indigo-50 p-4 text-sm font-medium text-indigo-900">
+          Submitting and grading your answers…
+        </p>
+      )}
+
+      {submissionState === "error" && (
+        <div className="mt-6 rounded-2xl border border-rose-200 bg-rose-50 p-5">
+          <p role="alert" className="text-sm font-medium text-rose-800">{submissionError}</p>
+          <div className="mt-4 flex flex-wrap gap-3">
+            <button
+              type="button"
+              onClick={requestConfirmation}
+              className="rounded-full bg-rose-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-rose-800"
+            >
+              Try again
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setSubmissionError("");
+                setSubmissionState("answering");
+                submissionId.current = null;
+              }}
+              className="rounded-full border border-rose-300 bg-white px-5 py-2.5 text-sm font-semibold text-rose-900"
+            >
+              Edit answers
+            </button>
+          </div>
+        </div>
+      )}
+
+      {submissionState === "result" && result && (
+        <div aria-live="polite" className="mt-6 rounded-2xl bg-indigo-50 p-5">
           <p className="text-sm font-semibold text-indigo-700">Your result</p>
           <p className="mt-1 text-3xl font-bold text-slate-900">{result.score}%</p>
-          <p className="mt-2 text-sm text-slate-700">{result.correct_count}/{result.objective_count} objective questions correct. {result.manual_review_count} speaking/writing responses saved for review.</p>
-          <p className="mt-1 text-sm font-medium text-indigo-800">{result.passed ? "You passed this quiz!" : "Keep practising and try again after reviewing the explanations."}</p>
-        </div>
-      ) : (
-        <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
-          <p className="text-xs text-slate-500">Speaking and writing are saved separately and are not included in the automatic score.</p>
-          <button type="button" disabled={busy || answeredCount === 0} onClick={handleSubmit} className="rounded-full bg-indigo-600 px-6 py-3 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50">{busy ? "Submitting..." : "Submit answers"}</button>
+          <p className="mt-2 text-sm text-slate-700">
+            {result.correct_count}/{result.objective_count} objective questions correct. {result.manual_review_count} speaking/writing responses saved for review.
+          </p>
+          <p className="mt-1 text-sm font-medium text-indigo-800">
+            {result.passed ? "You passed this quiz!" : "Review the explanations and try again."}
+          </p>
+          <div className="mt-4 flex flex-wrap gap-3">
+            <button
+              type="button"
+              onClick={() => setShowReview((current) => !current)}
+              className="rounded-full border border-indigo-300 bg-white px-5 py-2.5 text-sm font-semibold text-indigo-900"
+            >
+              {showReview ? "Hide answer review" : "Review answers"}
+            </button>
+            <button
+              type="button"
+              onClick={startOver}
+              className="rounded-full bg-indigo-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-800"
+            >
+              Retake quiz
+            </button>
+          </div>
         </div>
       )}
     </section>

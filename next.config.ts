@@ -1,5 +1,15 @@
 import type { NextConfig } from "next";
 
-const nextConfig: NextConfig = {};
+const nextConfig: NextConfig = {
+  images: {
+    remotePatterns: [
+      {
+        protocol: "https",
+        hostname: "api.openverse.org",
+        pathname: "/v1/images/**",
+      },
+    ],
+  },
+};
 
 export default nextConfig;
